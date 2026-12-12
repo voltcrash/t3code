@@ -66,6 +66,7 @@ import { PullRequestActorAvatar } from "./pullRequestPresentation";
 import { PullRequestGlyph } from "./pullRequestIcons";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Unresolved } from "~/i18n/messages";
+import { textDirection } from "~/textDirection";
 
 export interface PullRequestFilterOption<Value extends string> {
   readonly value: Value;
@@ -493,7 +494,9 @@ function PullRequestLabelChoices({
                   className="size-2.5 shrink-0 rounded-full bg-muted-foreground"
                   {...(dot ? { style: { backgroundColor: dot } } : {})}
                 />
-                <span className="min-w-0 flex-1 truncate">{option.name}</span>
+                <span className="min-w-0 flex-1 truncate" dir={textDirection(option.name)}>
+                  {option.name}
+                </span>
                 {option.count > 0 ? (
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                     {option.count}
