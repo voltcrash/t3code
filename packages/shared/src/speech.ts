@@ -7,6 +7,10 @@ import {
 import * as Schema from "effect/Schema";
 import recommendationPolicy from "./speechRecommendationPolicy.json" with { type: "json" };
 
+// Handy 0.5 dropped the linear wait penalty used by T3's recommendation score.
+const FREE_WAIT_SECONDS = 3;
+const WAIT_WEIGHT = 0.5;
+
 const decodeOptions = Schema.decodeUnknownSync(Schema.fromJsonString(SpeechTranscriptionOptions));
 const encodeOptions = Schema.encodeSync(Schema.fromJsonString(SpeechTranscriptionOptions));
 
@@ -54,7 +58,7 @@ export function recommendSpeechModels(
         error,
         worst: Math.max(...measured),
         wait,
-        cost: error + policy.waitWeight * Math.max(0, wait - policy.freeWaitSeconds),
+        cost: error + WAIT_WEIGHT * Math.max(0, wait - FREE_WAIT_SECONDS),
       },
     ];
   });

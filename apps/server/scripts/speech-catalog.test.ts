@@ -8,6 +8,7 @@ import { expect, it } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
 import { generateSpeechCatalog, renderSpeechCatalog } from "./speech-catalog.ts";
 
+const parakeet = catalog.models.find((entry) => entry.id === "parakeet-unified-en-0.6b")!;
 const generate = (models = catalog.models) =>
   generateSpeechCatalog(
     { ...catalog.data, models },
@@ -36,21 +37,20 @@ it("reproduces the bundled registry byte for byte without upstream requests", as
       supportsTranslation: source.capabilities.translate,
     });
   }
-  const parakeet = catalog.models[0]!;
   const withoutFrenchOrSpeed = generateSpeechCatalog(
     {
       ...catalog.data,
       models: [{ ...parakeet, languages: ["en", "fr"] }],
       results: { [parakeet.id]: { accuracy: { en: { error: 3.99 } }, performance: {} } },
     },
-    "0.2.3",
+    manifest.devDependencies["@handy-computer/models"],
     "0.6.0",
   );
   expect(withoutFrenchOrSpeed.models[0]?.benchmark).toEqual({
     accuracy: { en: { grade: "A-", errorPercent: 3.99 } },
     secondsPer30s: { cpu: null, accelerated: null },
   });
-  expect(generate().models[0]?.benchmark.secondsPer30s.accelerated).toBeCloseTo(1.19, 2);
+  expect(generate([parakeet]).models[0]?.benchmark.secondsPer30s.accelerated).toBeCloseTo(1.19, 2);
   for (const performance of [{ cpu: 2 }, { accelerated: 10 }, { cpu: 2, accelerated: 10 }]) {
     const result = generateSpeechCatalog(
       {
@@ -58,7 +58,7 @@ it("reproduces the bundled registry byte for byte without upstream requests", as
         models: [parakeet],
         results: { [parakeet.id]: { accuracy: { en: { error: 3.99 } }, performance } },
       },
-      "0.2.3",
+      manifest.devDependencies["@handy-computer/models"],
       "0.6.0",
     );
     expect(result.models[0]?.benchmark.secondsPer30s).toEqual({
@@ -69,7 +69,7 @@ it("reproduces the bundled registry byte for byte without upstream requests", as
 });
 
 it("filters restricted licenses, unsupported roles, engines, architectures and files", () => {
-  const model = catalog.models[0]!;
+  const model = parakeet;
   for (const override of [
     { role: "langid" as const },
     { role: "vad" as const },
