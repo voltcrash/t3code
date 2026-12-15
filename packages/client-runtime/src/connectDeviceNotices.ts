@@ -35,8 +35,9 @@ export function mergeUnseenConnectDevices<
     const known = devices.get(proofKeyThumbprint);
     if (known === undefined) {
       devices.set(proofKeyThumbprint, { proofKeyThumbprint, ...(client ? { client } : {}) });
-    } else if (known.client && known.client.ipAddress !== client?.ipAddress) {
-      const { ipAddress: _, ...rest } = known.client;
+    } else if (known.client?.ipAddress !== client?.ipAddress) {
+      // Whichever host reported the client first, the result keeps it without the address.
+      const { ipAddress: _, ...rest } = (known.client ?? client)!;
       devices.set(proofKeyThumbprint, { proofKeyThumbprint, client: rest });
     }
   }

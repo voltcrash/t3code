@@ -42,4 +42,21 @@ describe("mergeUnseenConnectDevices", () => {
       { proofKeyThumbprint: "laptop" },
     ]);
   });
+
+  it("keeps the client whichever host reported it, without the address", () => {
+    const phone = device("phone", 2_000);
+    const reported = {
+      ...phone,
+      client: { deviceType: "mobile" as const, label: "T3 Code Mobile", ipAddress: "172.56.46.52" },
+    };
+    const expected = [
+      { proofKeyThumbprint: "phone", client: { deviceType: "mobile", label: "T3 Code Mobile" } },
+    ];
+    expect(
+      mergeUnseenConnectDevices([{ unseen: [reported] }, { unseen: [phone] }]).devices,
+    ).toEqual(expected);
+    expect(
+      mergeUnseenConnectDevices([{ unseen: [phone] }, { unseen: [reported] }]).devices,
+    ).toEqual(expected);
+  });
 });
