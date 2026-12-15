@@ -191,8 +191,13 @@ export function seededPreviewRandom(seed: number): () => number {
 /** A new mix of sample threads, for checking a layout against threads it was not tuned for. */
 function randomSpecs(random: () => number): ReadonlyArray<PreviewSpec> {
   const pick = <T>(values: ReadonlyArray<T>) => values[Math.floor(random() * values.length)]!;
-  // Each title once, in a random order.
-  const titles = TITLES.map((_, index) => index).sort(() => random() - 0.5);
+  // Each title once, in a random order. A random sort comparator is biased, and the number of
+  // draws it takes differs between JS engines, so one seed gave web and mobile different mixes.
+  const titles = TITLES.map((_, index) => index);
+  for (let index = titles.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    [titles[index], titles[swap]] = [titles[swap]!, titles[index]!];
+  }
   return titles.map((title) => {
     const status = pick(STATUSES);
     const running =
