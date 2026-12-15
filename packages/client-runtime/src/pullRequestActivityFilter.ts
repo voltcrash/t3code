@@ -29,14 +29,18 @@ function isVerdict(reviewState: string | null) {
   return state === "APPROVED" || state === "CHANGES_REQUESTED";
 }
 
-function eventCount(activity: PullRequestActivity) {
-  const threads = pullRequestConversationThreads(activity);
-  const discussionIds = new Set(
-    threads.flatMap((thread) => thread.comments.map((comment) => comment.id)),
-  );
+function discussionCommentIds(activity: PullRequestActivity): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const thread of pullRequestConversationThreads(activity)) {
+    for (const comment of thread.comments) ids.add(comment.id);
+  }
+  return ids;
+}
+
+function eventCount(activity: PullRequestActivity, discussionIds: ReadonlySet<string>) {
   return (
     activity.comments.filter((comment) => !discussionIds.has(comment.id)).length +
-    threads.length +
+    pullRequestConversationThreads(activity).length +
     activity.commits.length
   );
 }
@@ -51,11 +55,7 @@ export function filterPullRequestActivity(activity: PullRequestActivity, filter:
       thread.comments.some((comment) => !isBot(comment.author)));
   const reviewThreads = activity.reviewThreads.filter(shown);
   const overviewThreads = activity.overviewThreads?.filter(shown);
-  const allDiscussionIds = new Set(
-    pullRequestConversationThreads(activity).flatMap((thread) =>
-      thread.comments.map((comment) => comment.id),
-    ),
-  );
+  const allDiscussionIds = discussionCommentIds(activity);
   const comments =
     filter.kind === "commits"
       ? []
@@ -74,5 +74,9 @@ export function filterPullRequestActivity(activity: PullRequestActivity, filter:
     commentsTruncated: filter.kind !== "commits" && activity.commentsTruncated,
     reviewThreadsTruncated: filter.kind !== "commits" && activity.reviewThreadsTruncated,
   };
-  return { activity: filtered, hiddenCount: eventCount(activity) - eventCount(filtered) };
+  return {
+    activity: filtered,
+    hiddenCount:
+      eventCount(activity, allDiscussionIds) - eventCount(filtered, discussionCommentIds(filtered)),
+  };
 }
