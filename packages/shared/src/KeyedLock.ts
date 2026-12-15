@@ -1,6 +1,5 @@
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
-import * as Ref from "effect/Ref";
 import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 
@@ -13,7 +12,7 @@ export interface KeyedLock<Key> {
 
 interface LockEntry {
   readonly semaphore: Semaphore.Semaphore;
-  readonly users: number;
+  users: number;
 }
 
 /**
@@ -22,30 +21,24 @@ interface LockEntry {
 export const make = Effect.fn("KeyedLock.make")(function* <Key>(): Effect.fn.Return<
   KeyedLock<Key>
 > {
-  const locks = yield* Ref.make<ReadonlyMap<Key, LockEntry>>(new Map());
+  // Sync bodies never yield, so in-place updates stay atomic without copying every held key.
+  const locks = yield* Effect.sync(() => new Map<Key, LockEntry>());
 
   const acquire = (key: Key) =>
-    Effect.flatMap(Semaphore.make(1), (candidate) =>
-      Ref.modify(locks, (current) => {
-        const existing = current.get(key);
-        const semaphore = existing?.semaphore ?? candidate;
-        const next = new Map(current);
-        next.set(key, { semaphore, users: (existing?.users ?? 0) + 1 });
-        return [semaphore, next] as const;
-      }),
-    );
+    Effect.sync(() => {
+      let entry = locks.get(key);
+      if (entry === undefined) {
+        entry = { semaphore: Semaphore.makeUnsafe(1), users: 0 };
+        locks.set(key, entry);
+      }
+      entry.users += 1;
+      return entry.semaphore;
+    });
 
   const release = (key: Key) =>
-    Ref.update(locks, (current) => {
-      const existing = current.get(key);
-      if (existing === undefined) return current;
-      const next = new Map(current);
-      if (existing.users === 1) {
-        next.delete(key);
-      } else {
-        next.set(key, { ...existing, users: existing.users - 1 });
-      }
-      return next;
+    Effect.sync(() => {
+      const entry = locks.get(key);
+      if (entry !== undefined && --entry.users === 0) locks.delete(key);
     });
 
   return {
@@ -55,7 +48,7 @@ export const make = Effect.fn("KeyedLock.make")(function* <Key>(): Effect.fn.Ret
         (semaphore) => semaphore.withPermit(effect),
         () => release(key),
       ),
-    activeKeys: Effect.map(Ref.get(locks), (current) => Array.from(current.keys())),
+    activeKeys: Effect.sync(() => Array.from(locks.keys())),
   } satisfies KeyedLock<Key>;
 });
 
