@@ -230,11 +230,21 @@ export interface SnoozePresetOptions {
   readonly locale?: string | undefined;
 }
 
-// toLocaleTimeString builds a new ICU formatter per call, which is slow on Hermes.
+// toLocaleTimeString and toLocaleDateString build a new ICU formatter per call, slow on Hermes.
 let timeOfDayFormat: Intl.DateTimeFormat | undefined;
 function snoozeTimeOfDayLabel(date: Date): string {
   timeOfDayFormat ??= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
   return timeOfDayFormat.format(date);
+}
+
+const weekdayFormats = new Map<string | undefined, Intl.DateTimeFormat>();
+function snoozeWeekdayLabel(date: Date, locale: string | undefined): string {
+  let format = weekdayFormats.get(locale);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat(locale, { weekday: "short" });
+    weekdayFormats.set(locale, format);
+  }
+  return format.format(date);
 }
 
 // Calendar-day advance instead of adding DAY_MS: fixed millisecond offsets
@@ -361,7 +371,7 @@ export function resolveSnoozePreset(
     whenLabel:
       labelNamesDay || wake.toDateString() === now.toDateString()
         ? time
-        : `${wake.toLocaleDateString(locale, { weekday: "short" })} ${time}`,
+        : `${snoozeWeekdayLabel(wake, locale)} ${time}`,
     snoozedUntil: wake.toISOString(),
   };
 }
