@@ -4,6 +4,7 @@ import { deriveSubagentElapsedMs, formatDuration } from "./orchestrationTiming.t
 
 describe("formatDuration", () => {
   it.each([
+    [999.5, "1s"],
     [736_000, "12m 16s"],
     [3_660_000, "1h 1m 0s"],
   ])("formats %i milliseconds as %s", (durationMs, expected) => {

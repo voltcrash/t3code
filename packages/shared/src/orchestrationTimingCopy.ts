@@ -10,7 +10,8 @@ export function formatLiveDuration(elapsedMs: number, resolve: M = mSource): str
 /** @public */
 export function formatDuration(durationMs: number, resolve: M = mSource): string {
   if (!Number.isFinite(durationMs) || durationMs < 0) return resolve(msg`${{ ms: 0 }}ms`);
-  if (durationMs < 1_000) {
+  // 999.5ms rounds up to a whole second, so it reads 1s rather than 1000ms.
+  if (durationMs < 999.5) {
     return resolve(msg`${{ ms: Math.max(1, Math.round(durationMs)) }}ms`);
   }
   if (durationMs < 10_000) {
