@@ -32,6 +32,7 @@ function isSurrogatePairAt(text: string, index: number, code: number): boolean {
 
 // No JSON message starts with a record separator. It marks every part but the last.
 const PART_PREFIX = "\u001e";
+const NON_ASCII = /[^\0-\x7f]/;
 
 // The RPC client only counts frames that decode to messages as liveness, and
 // ignores pongs, so each held-back part reads to it as one.
@@ -45,6 +46,15 @@ export function splitSocketFrame(
   // UTF-8 spends at most 3 bytes on a UTF-16 code unit.
   if (frame.length * 3 <= partBytes) return [frame];
   const parts: Array<string> = [];
+  // Frames are JSON and usually ASCII: one byte per code unit, so a native scan replaces the loop.
+  if (partBytes > PART_PREFIX.length && !NON_ASCII.test(frame)) {
+    const partLength = partBytes - PART_PREFIX.length;
+    let offset = 0;
+    for (; frame.length - offset > partLength; offset += partLength) {
+      parts.push(PART_PREFIX + frame.slice(offset, offset + partLength));
+    }
+    return Arr.append(parts, frame.slice(offset));
+  }
   let start = 0;
   let bytes = PART_PREFIX.length;
   for (let index = 0; index < frame.length;) {
