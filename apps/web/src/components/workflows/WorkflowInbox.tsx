@@ -1533,7 +1533,10 @@ function InboxRowItem({
       ) : (
         <ItemGlyph item={row.item} />
       )}
-      <span className={cn("min-w-0 flex-1 truncate", answered !== null && "line-through")}>
+      <span
+        className={cn("min-w-0 flex-1 truncate", answered !== null && "line-through")}
+        dir={textDirection(title)}
+      >
         {title}
       </span>
       {node === null ? null : <WorkflowRunTrack node={node} className="hidden sm:flex" />}
@@ -1894,7 +1897,11 @@ function RunContext({
       </div>
       <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
         <span className="font-medium text-warning-foreground">{kindLabel}</span>
-        {asks === null ? null : <span className="min-w-0 truncate text-foreground/80">{asks}</span>}
+        {asks === null ? null : (
+          <span className="min-w-0 truncate text-foreground/80" dir={textDirection(asks)}>
+            {asks}
+          </span>
+        )}
         <span aria-hidden>·</span>
         <span>
           <T>
