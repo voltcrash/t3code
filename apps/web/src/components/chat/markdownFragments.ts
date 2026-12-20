@@ -131,6 +131,13 @@ export function rehypeHeadingIds() {
         }
         return;
       }
+      if (node.tagName === "a" && node.properties?.id === undefined) {
+        const name = node.properties?.name;
+        if (typeof name === "string" && name && !taken.has(name)) {
+          taken.add(name);
+          node.properties = { ...node.properties, id: name };
+        }
+      }
       node.children?.forEach(visit);
     };
     visit(tree);
