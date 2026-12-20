@@ -15,6 +15,7 @@ import {
 } from "@t3tools/client-runtime/state/threads";
 import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t3tools/contracts";
 import { projectSearchPathTerm } from "@t3tools/shared/paletteSearch";
+import { foldSearchText } from "@t3tools/shared/path";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
 import { Atom } from "effect/reactivity";
@@ -79,9 +80,9 @@ function archivedGroups(input: {
   readonly query: string;
   readonly sortOrder: SortOrder;
 }): ReadonlyArray<ArchivedGroup> {
-  const query = input.query.trim().toLocaleLowerCase();
+  const query = foldSearchText(input.query.trim());
   const matches = (value: string | null | undefined) =>
-    value?.toLocaleLowerCase().includes(query) ?? false;
+    value != null && foldSearchText(value).includes(query);
   const timestampOrder = input.sortOrder === "newest" ? Order.flip(Order.Number) : Order.Number;
   const groups: ArchivedGroup[] = [];
   for (const entry of input.snapshots) {
