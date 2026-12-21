@@ -66,14 +66,13 @@ function findMatchIndices(
 
   // Whole-string lowercasing preserves context-sensitive rules like Greek final sigma (Σ → ς).
   const normalizedValue = value.toLowerCase();
-  const contiguous = normalizedValue.indexOf(query);
-  if (contiguous !== -1 && normalizedValue.length === value.length) {
-    const match = Array.from({ length: query.length }, (_, index) => contiguous + index);
-    return ASCII.test(value) ? match : wholeGraphemes(value, match);
-  }
-  const indices: number[] = [];
-  let offset = 0;
   if (ASCII.test(value)) {
+    const contiguous = normalizedValue.indexOf(query);
+    if (contiguous !== -1) {
+      return Array.from({ length: query.length }, (_, index) => contiguous + index);
+    }
+    const indices: number[] = [];
+    let offset = 0;
     // Each folded query character must match exactly one ASCII character.
     for (const char of queryChars) {
       if (char.length !== 1) return null;
@@ -96,27 +95,52 @@ function findMatchIndices(
     }
   }
 
-  let queryIndex = 0;
-  let highlighting = false;
-
+  const foldedChars: Array<{
+    readonly folded: string;
+    readonly start: number;
+    readonly end: number;
+  }> = [];
+  let offset = 0;
   for (const char of composedCharacters(normalizedValue)) {
     const folded = foldCharacter(char);
     const start = sourceSpans[offset]?.[0] ?? offset;
     const end = sourceSpans[offset + char.length - 1]?.[1] ?? offset + char.length;
     offset += char.length;
+    if (folded.length > 0) foldedChars.push({ folded, start, end });
+  }
 
-    // An accent has no match of its own; it joins the highlight of the letter before it.
-    if (folded.length > 0 && queryIndex === queryChars.length) break;
-    if (folded.length === 0 ? highlighting : folded === queryChars[queryIndex]) {
-      for (let i = Math.max(start, (indices.at(-1) ?? -1) + 1); i < end; i += 1) indices.push(i);
-      if (folded.length > 0) queryIndex += 1;
-      highlighting = true;
-    } else if (folded.length > 0) {
-      highlighting = false;
+  const appendSpan = (indices: number[], start: number, end: number) => {
+    for (let i = Math.max(start, (indices.at(-1) ?? -1) + 1); i < end; i += 1) indices.push(i);
+  };
+
+  for (let start = 0; start <= foldedChars.length - queryChars.length; start += 1) {
+    let matched = true;
+    for (let j = 0; j < queryChars.length; j += 1) {
+      if (foldedChars[start + j]!.folded !== queryChars[j]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) {
+      const indices: number[] = [];
+      for (let j = 0; j < queryChars.length; j += 1) {
+        const span = foldedChars[start + j]!;
+        appendSpan(indices, span.start, span.end);
+      }
+      return wholeGraphemes(value, indices);
     }
   }
 
-  return queryIndex === queryChars.length ? wholeGraphemes(value, indices) : null;
+  const indices: number[] = [];
+  let queryIndex = 0;
+  for (const { folded, start, end } of foldedChars) {
+    if (folded !== queryChars[queryIndex]) continue;
+    appendSpan(indices, start, end);
+    queryIndex += 1;
+    if (queryIndex === queryChars.length) return wholeGraphemes(value, indices);
+  }
+
+  return null;
 }
 
 export function groupMatchRanges(

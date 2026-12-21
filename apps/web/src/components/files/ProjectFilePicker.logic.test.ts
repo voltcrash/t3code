@@ -53,5 +53,35 @@ describe("getProjectFilePickerMatches", () => {
         },
       ],
     );
+    assert.deepEqual(
+      getProjectFilePickerMatches([{ kind: "file", path: "src/ca_café.ts" }], "cafe"),
+      [
+        {
+          name: "ca_café.ts",
+          nameMatchIndices: [3, 4, 5, 6],
+          path: "src/ca_café.ts",
+          pathMatchIndices: [7, 8, 9, 10],
+        },
+      ],
+    );
+    assert.deepEqual(
+      getProjectFilePickerMatches([{ kind: "file", path: "src/ca_cafe\u0301.ts" }], "cafe"),
+      [
+        {
+          name: "ca_cafe\u0301.ts",
+          nameMatchIndices: [3, 4, 5, 6, 7],
+          path: "src/ca_cafe\u0301.ts",
+          pathMatchIndices: [7, 8, 9, 10, 11],
+        },
+      ],
+    );
+    assert.deepEqual(getProjectFilePickerMatches([{ kind: "file", path: "src/İtx_ts.ts" }], "ts"), [
+      {
+        name: "İtx_ts.ts",
+        nameMatchIndices: [4, 5],
+        path: "src/İtx_ts.ts",
+        pathMatchIndices: [8, 9],
+      },
+    ]);
   });
 });
