@@ -213,39 +213,6 @@ const GENERIC_HOSTNAME_TLDS = new Set([
   "link",
 ]);
 
-// `127.0.0.1:4176` and `example.com:8080` are a host and port, as `looksLikeHostname` decides for
-// web. Spelled out per letter because the source also compiles as ICU, without inline flags.
-const INLINE_CODE_HOST_WITH_POSITION = String.raw`(?!\d+(?:\.\d+)+[:#]|[^.\s:#][^\s:#]*\.(?:${[
-  ...GENERIC_HOSTNAME_TLDS,
-]
-  .map((tld) => [...tld].map((char) => `[${char}${char.toUpperCase()}]`).join(""))
-  .join("|")})[:#])`;
-
-const inlineCodeFileLinkRegex = (drives: string) =>
-  new RegExp(
-    String.raw`^(?!\S*:\/\/|\$[A-Z_][A-Z0-9_]*[\\/])(?:(?:\.{1,2}[\\/]|~(?:\/|\\(?!\$\d))|\/(?:Users|home|tmp|var|etc|opt|mnt|Volumes|private|root|usr|bin|sbin|lib|lib64|srv|dev|proc|sys|run|boot|media|workspace|workspaces)\/${drives})[^\s\x60#?]+(?:#[Ll]\d+(?:[Cc]\d+)?(?:-[Ll]?\d+(?:[Cc]\d+)?)?)?|(?:${INLINE_CODE_SEGMENT_ATOM}+[\\/])+(?:${INLINE_CODE_SEGMENT_ATOM}+\.[A-Za-z0-9_-]+|${DOTFILE_NAME}|${EXTENSIONLESS_FILE_NAME_PATTERN})${INLINE_FILE_POSITION_PATTERN}?|${INLINE_CODE_HOST_WITH_POSITION}(?:(?:[\p{L}\p{M}\p{N}._$+()\[\]-]|${PARAM_MATCHER_ATOM})+\.[A-Za-z0-9_-]+|${DOTFILE_NAME}|${EXTENSIONLESS_FILE_NAME_PATTERN})${INLINE_FILE_POSITION_PATTERN})$`,
-    "u",
-  );
-
-export const INLINE_CODE_FILE_LINK_REGEX = inlineCodeFileLinkRegex(String.raw`|[A-Za-z]:[\\/]`);
-const INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX = inlineCodeFileLinkRegex("");
-
-/** The inline code file pattern for a host. Only a host that says it cannot open drive paths
- * (`windowsDrivePaths: false`) drops `C:\x`, which there names a file on another machine. */
-export function inlineCodeFileLinkRegexFor(windowsDrivePaths: boolean | undefined): RegExp {
-  return windowsDrivePaths === false
-    ? INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX
-    : INLINE_CODE_FILE_LINK_REGEX;
-}
-
-/** Whether inline code renders as a file link under `fileLink`. That pattern stops at whitespace,
- * so the shared classifier decides paths with spaces. */
-export function isInlineCodeFileLink(code: string, fileLink: RegExp): boolean {
-  if (fileLink.test(code)) return true;
-  if (!/\s/.test(code) || inlineCodeFilePathCandidate(code) === null) return false;
-  return fileLink !== INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX || !isWindowsDrivePath(code);
-}
-
 const SINGLE_LABEL_HOSTNAMES = new Set(["localhost"]);
 
 const COUNTRY_HOSTNAME_TLDS = new Set([
@@ -283,6 +250,43 @@ const COUNTRY_HOSTNAME_TLDS = new Set([
   // C++ sources end in `.cc`, so `allocator.cc:217` names a file, not a host and port.
   "cc",
 ]);
+
+const caseInsensitiveWord = (word: string) =>
+  [...word].map((char) => `[${char}${char.toUpperCase()}]`).join("");
+
+const INLINE_CODE_HOST_TLDS = [...GENERIC_HOSTNAME_TLDS].map(caseInsensitiveWord).join("|");
+const INLINE_CODE_COUNTRY_TLDS = [...COUNTRY_HOSTNAME_TLDS].map(caseInsensitiveWord).join("|");
+const INLINE_CODE_SINGLE_HOSTS = [...SINGLE_LABEL_HOSTNAMES].map(caseInsensitiveWord).join("|");
+
+// `127.0.0.1:4176` and `example.com:8080` are a host and port, as `looksLikeHostname` decides for
+// web. Spelled out per letter because the source also compiles as ICU, without inline flags.
+const INLINE_CODE_HOST_WITH_POSITION = String.raw`(?!\d+(?:\.\d+)+[:#]|[^.\s:#][^\s:#]*\.(?:${INLINE_CODE_HOST_TLDS})[:#])`;
+const INLINE_CODE_HOST_PATH_PREFIX = String.raw`(?!(?:${INLINE_CODE_SINGLE_HOSTS}|\d+(?:\.\d+)+|[^.\s\\/][^\s\\/]*\.(?:${INLINE_CODE_HOST_TLDS}))[\\/]|[^.\s\\/][^\s\\/]*\.(?:${INLINE_CODE_COUNTRY_TLDS})[\\/][^\s:#]*$)`;
+
+const inlineCodeFileLinkRegex = (drives: string) =>
+  new RegExp(
+    String.raw`^(?!\S*:\/\/|\$[A-Z_][A-Z0-9_]*[\\/])(?:(?:\.{1,2}[\\/]|~(?:\/|\\(?!\$\d))|\/(?:Users|home|tmp|var|etc|opt|mnt|Volumes|private|root|usr|bin|sbin|lib|lib64|srv|dev|proc|sys|run|boot|media|workspace|workspaces)\/${drives})[^\s\x60#?]+(?:#[Ll]\d+(?:[Cc]\d+)?(?:-[Ll]?\d+(?:[Cc]\d+)?)?)?|${INLINE_CODE_HOST_PATH_PREFIX}(?:${INLINE_CODE_SEGMENT_ATOM}+[\\/])+(?:${INLINE_CODE_SEGMENT_ATOM}+\.[A-Za-z0-9_-]+|${DOTFILE_NAME}|${EXTENSIONLESS_FILE_NAME_PATTERN})${INLINE_FILE_POSITION_PATTERN}?|${INLINE_CODE_HOST_WITH_POSITION}(?:(?:[\p{L}\p{M}\p{N}._$+()\[\]-]|${PARAM_MATCHER_ATOM})+\.[A-Za-z0-9_-]+|${DOTFILE_NAME}|${EXTENSIONLESS_FILE_NAME_PATTERN})${INLINE_FILE_POSITION_PATTERN})$`,
+    "u",
+  );
+
+export const INLINE_CODE_FILE_LINK_REGEX = inlineCodeFileLinkRegex(String.raw`|[A-Za-z]:[\\/]`);
+const INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX = inlineCodeFileLinkRegex("");
+
+/** The inline code file pattern for a host. Only a host that says it cannot open drive paths
+ * (`windowsDrivePaths: false`) drops `C:\x`, which there names a file on another machine. */
+export function inlineCodeFileLinkRegexFor(windowsDrivePaths: boolean | undefined): RegExp {
+  return windowsDrivePaths === false
+    ? INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX
+    : INLINE_CODE_FILE_LINK_REGEX;
+}
+
+/** Whether inline code renders as a file link under `fileLink`. That pattern stops at whitespace,
+ * so the shared classifier decides paths with spaces. */
+export function isInlineCodeFileLink(code: string, fileLink: RegExp): boolean {
+  if (fileLink.test(code)) return true;
+  if (!/\s/.test(code) || inlineCodeFilePathCandidate(code) === null) return false;
+  return fileLink !== INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX || !isWindowsDrivePath(code);
+}
 
 function looksLikeHostname(segment: string, hasPosition: boolean): boolean {
   if (segment.startsWith(".")) return false;

@@ -359,10 +359,32 @@ describe("INLINE_CODE_FILE_LINK_REGEX", () => {
 
   it("matches nested dotfiles and positioned dotfiles or build files in inline code", () => {
     expect(
-      ["apps/web/.env", "config/.gitignore", ".gitignore:3", "Makefile:3", "Pipfile:3"].filter(
-        (span) => !INLINE_CODE_FILE_LINK_REGEX.test(span),
-      ),
+      [
+        "apps/web/.env",
+        "config/.gitignore",
+        "src/.cafe\u0301",
+        ".example.com/.cafe\u0301",
+        "example.de/.cafe\u0301:12",
+        ".gitignore:3",
+        "Makefile:3",
+        "Pipfile:3",
+      ].filter((span) => !INLINE_CODE_FILE_LINK_REGEX.test(span)),
     ).toEqual([]);
+  });
+
+  it.each([
+    "example.com/.cafe\u0301",
+    "EXAMPLE.COM/.cafe\u0301",
+    "example.com\\.cafe\u0301",
+    "example.com/.cafe\u0301:12",
+    "example.de/.cafe\u0301",
+    "localhost/.cafe\u0301",
+    "127.0.0.1/.cafe\u0301",
+    "example.com/.env",
+  ])("excludes hostname-prefixed dotfile %s consistently with web", (text) => {
+    expect(inlineCodeFilePathCandidate(text)).toBeNull();
+    expect(INLINE_CODE_FILE_LINK_REGEX.test(text)).toBe(false);
+    expect(isInlineCodeFileLink(text, INLINE_CODE_FILE_LINK_REGEX)).toBe(false);
   });
 });
 
