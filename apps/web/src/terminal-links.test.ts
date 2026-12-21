@@ -2486,6 +2486,22 @@ describe("extractTerminalLinks", () => {
       )[0]?.inner,
     ).toEqual([{ kind: "path", text: "src/bad.js", start: 26, end: 36 }]);
   });
+  it("links spaced Rollup error file paths", () => {
+    expect(extractTerminalLinks('src/my dir/main.js (1:9): "x" is not exported')[0]).toMatchObject({
+      kind: "path",
+      text: "src/my dir/main.js:1",
+      start: 0,
+      end: 18,
+    });
+    expect(extractTerminalLinks('C:\\my dir\\main.js (1:9): "x" is not exported')[0]).toMatchObject(
+      {
+        kind: "path",
+        text: "C:\\my dir\\main.js:1",
+        start: 0,
+        end: 17,
+      },
+    );
+  });
 });
 
 describe("collectWrappedTerminalLinkLine", () => {
