@@ -619,6 +619,16 @@ describe("DocumentText", () => {
           "Colour Grün, size Large, cached New, hidden end",
         ],
         [
+          "checkbox-fields",
+          String.raw`{\rtf1\ansi Paid {\field{\*\fldinst { FORMCHECKBOX {\*\formfield{\fftype1\ffres1}}}}{\fldrslt }}, ` +
+            String.raw`Copy {\field{\*\fldinst FORMCHECKBOX{\*\formfield{\fftype1\ffres0}}}{\fldrslt }}, ` +
+            String.raw`Default {\field{\*\fldinst { FORMCHECKBOX {\*\formfield{\fftype1\ffres25\ffdefres1}}}}{\fldrslt }}, ` +
+            String.raw`Unset {\field{\*\fldinst { FORMCHECKBOX {\*\formfield{\fftype1\ffres25}}}}{\fldrslt }}, ` +
+            String.raw`text {\field{\*\fldinst { FORMCHECKBOX {\*\formfield{\fftype0\ffres1}}}}{\fldrslt }}, ` +
+            String.raw`hidden {\v{\field{\*\fldinst { FORMCHECKBOX {\*\formfield{\fftype1\ffres1}}}}{\fldrslt }}}end\par}`,
+          "Paid ☒, Copy ☐, Default ☒, Unset ☐, text , hidden end",
+        ],
+        [
           "raised-and-lowered",
           String.raw`{\rtf1\ansi Area 10{\super 6} m, Ca{\super 2+}, Fe{\super 3 +}, m{\super 2 }area, 10{\super  2}, H{\sub 2}O, H{\sub 2 }gas, 1{\super st }floor, x{\super n-1} and 10{\up6 -3}; E = mc\super 2 \nosupersub exactly\par}`,
           "Area 10⁶ m, Ca²⁺, Fe³ ⁺, m² area, 10 ², H₂O, H₂ gas, 1st floor, xn-1 and 10⁻³; E = mc² exactly",
@@ -667,6 +677,12 @@ describe("DocumentText", () => {
         if (name === "drop-down-fields") {
           const stale = path + "-v14.txt";
           NodeFS.writeFileSync(stale, "Colour , size , cached New, hidden end");
+          expect(attachmentStoragePaths(path)).toContain(stale);
+        }
+        // Text cached before check box form fields were kept is extracted again.
+        if (name === "checkbox-fields") {
+          const stale = path + "-v15.txt";
+          NodeFS.writeFileSync(stale, "Paid , Copy , Default , Unset , text , hidden end");
           expect(attachmentStoragePaths(path)).toContain(stale);
         }
         if (name === "character-style") {

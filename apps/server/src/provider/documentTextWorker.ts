@@ -3420,6 +3420,27 @@ function rtfStyleFlag(
   return value;
 }
 
+function rtfCheckBoxMark(source: string, start: number) {
+  if (!/^[ \r\n]*(?:\{[ \r\n]*)?FORMCHECKBOX(?![a-z])/i.test(source.slice(start, start + 64)))
+    return;
+  const token = /[{}]|\\(?:([a-z]+)(-?\d+)? ?|[^])/gi;
+  token.lastIndex = start;
+  let [isBox, chosen, def, depth] = [false, undefined as number | undefined, 0, 1];
+  for (let m; depth > 0 && (m = token.exec(source));) {
+    if (m[0] === "{") depth++;
+    else if (m[0] === "}") depth--;
+    else if (m[1] === "bin") {
+      const n = m[2] === undefined ? 1 : Number(m[2]);
+      if (!Number.isSafeInteger(n) || n < 0 || n > source.length - token.lastIndex) return;
+      token.lastIndex += n;
+    } else if (m[1] === "fftype") isBox = Number(m[2]) === 1;
+    else if (m[1] === "ffres") chosen = Number(m[2]);
+    else if (m[1] === "ffdefres") def = Number(m[2]);
+  }
+  const state = depth === 0 && isBox ? (chosen === undefined || chosen === 25 ? def : chosen) : -1;
+  return state === 1 || state === 0 ? { mark: state ? "☒" : "☐", end: token.lastIndex } : undefined;
+}
+
 function* rtfParts(
   source: string,
 ): Generator<
@@ -3499,6 +3520,7 @@ function* rtfParts(
   let footnoteDepth: number | undefined;
   const dropDownChoice = rtfDropDownChoices(source);
   let shownEntry: number | undefined;
+  let checkBoxEnd = 0;
   // Read ordinary printable ASCII as one span, but leave RTF syntax and encoded bytes
   // to the decoder. A multibyte code page may use an ASCII byte as its trailing byte.
   const plainAscii = /[\u0020-\u005b\u005d-\u007a|~]+/y;
@@ -3591,7 +3613,13 @@ function* rtfParts(
           if (button && field && !hidden(field)) {
             state.skip = false;
             i += button[0].length;
-          } else if (field && !hidden(field)) shownEntry = dropDownChoice(i + 1);
+          } else if (field && !hidden(field)) {
+            const box = i + 1 >= checkBoxEnd ? rtfCheckBoxMark(source, i + 1) : undefined;
+            if (box) {
+              checkBoxEnd = box.end;
+              yield box.mark;
+            } else shownEntry = dropDownChoice(i + 1);
+          }
         }
         // A drop-down form field with no cached result shows the entry its instruction picks.
         if (control === "ffl" && i + 1 === shownEntry) state.skip = false;
