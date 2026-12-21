@@ -2486,6 +2486,15 @@ describe("extractTerminalLinks", () => {
       )[0]?.inner,
     ).toEqual([{ kind: "path", text: "src/bad.js", start: 26, end: 36 }]);
   });
+  it("links spaced pytest summary file paths", () => {
+    const line = "FAILED my dir/test_a.py::test_foo - assert 1 == 2";
+    expect(extractTerminalLinks(line)[0]).toMatchObject({
+      kind: "path",
+      text: "my dir/test_a.py",
+      start: 7,
+      end: 23,
+    });
+  });
 });
 
 describe("collectWrappedTerminalLinkLine", () => {
