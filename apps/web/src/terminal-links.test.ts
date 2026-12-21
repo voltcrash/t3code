@@ -2486,6 +2486,15 @@ describe("extractTerminalLinks", () => {
       )[0]?.inner,
     ).toEqual([{ kind: "path", text: "src/bad.js", start: 26, end: 36 }]);
   });
+  it("links spaced scalac diagnostic locations", () => {
+    const line = "-- Error: my dir/Main.scala:3:5";
+    expect(extractTerminalLinks(line)[0]).toMatchObject({
+      kind: "path",
+      text: "my dir/Main.scala:3:5",
+      start: 10,
+      end: 31,
+    });
+  });
 });
 
 describe("collectWrappedTerminalLinkLine", () => {
