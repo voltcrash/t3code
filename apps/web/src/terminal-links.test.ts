@@ -2486,6 +2486,15 @@ describe("extractTerminalLinks", () => {
       )[0]?.inner,
     ).toEqual([{ kind: "path", text: "src/bad.js", start: 26, end: 36 }]);
   });
+  it("links spaced mypy diagnostic paths", () => {
+    const line = "my dir/app.py:3: error: Incompatible types  [assignment]";
+    expect(extractTerminalLinks(line)[0]).toMatchObject({
+      kind: "path",
+      text: "my dir/app.py:3",
+      start: 0,
+      end: 15,
+    });
+  });
 });
 
 describe("collectWrappedTerminalLinkLine", () => {
