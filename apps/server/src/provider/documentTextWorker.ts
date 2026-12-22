@@ -3260,6 +3260,59 @@ function* table(node: XmlNode): Generator<TextPart, void> {
   }
 }
 
+// A chart caches what it draws: its title, then its categories beside one column per series.
+function chartParagraphs(part: XmlNode): XmlNode[] {
+  const element = (name: string, content: XmlNode["children"]): XmlNode => ({
+    name,
+    attrs: {},
+    children: content,
+  });
+  const column = (node: XmlNode | undefined, name = "") => {
+    // Grouped categories list their innermost level first.
+    const points = node ? [...all(all(node, "lvl").next().value ?? node, "pt")] : [];
+    const format = node && all(node, "formatCode").next().value?.children.join("");
+    return {
+      heading: [name, format && format !== "General" ? `[format=${format}]` : ""]
+        .filter(Boolean)
+        .join(" "),
+      cells: new Map(
+        points.map((point) => [Number(point.attrs.idx), childNamed(point, "v")?.children.join("")]),
+      ),
+    };
+  };
+  const columns: ReturnType<typeof column>[] = [];
+  let shared: string | undefined;
+  for (const series of all(part, "ser")) {
+    const name = childNamed(series, "tx");
+    const categories = column(childNamed(series, "cat") ?? childNamed(series, "xVal"));
+    const key = JSON.stringify([...categories.cells]);
+    if (categories.cells.size && key !== shared) columns.push(categories);
+    shared = key;
+    columns.push(
+      column(
+        childNamed(series, "val") ?? childNamed(series, "yVal"),
+        name && all(name, "v").next().value?.children.join(""),
+      ),
+    );
+  }
+  const row = (cells: (string | undefined)[]) =>
+    element(
+      "tr",
+      cells.map((cell) => element("tc", [element("p", cell ? [cell] : [])])),
+    );
+  const points = new Set(columns.flatMap(({ cells }) => [...cells.keys()]));
+  const title = childNamed(childNamed(childNamed(part, "chartSpace"), "chart"), "title");
+  return [
+    ...(title ? all(title, "p") : []),
+    element("tbl", [
+      row(columns.map(({ heading }) => heading)),
+      ...[...points]
+        .sort((a, b) => a - b)
+        .map((point) => row(columns.map(({ cells }) => cells.get(point)))),
+    ]),
+  ];
+}
+
 async function readArchiveParts(zip: Yauzl.ZipFile, extension: string) {
   if (zip.entryCount > 2048) throw new Truncation("Archive limit");
   const files = new Map<string, string>();
@@ -3975,6 +4028,23 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
           .filter((rel) => rel.attrs.TargetMode !== "External")
           .map((rel) => [rel.attrs.Id, rel.attrs]),
       );
+    // A chart lives in its own part; put its text where the slide or page draws it.
+    const readCharts = (story: XmlNode, name: string) => {
+      const frames = [...all(story, "chart")];
+      if (!frames.length) return;
+      const targets = relations(partRels(name));
+      for (const frame of frames) {
+        const target = targets.get(frame.attrs.id)?.Target;
+        if (!target) continue;
+        const chart = readText(
+          NodePath.posix.resolve(`/${NodePath.posix.dirname(name)}`, target).slice(1),
+        );
+        // Like a text box, it holds its own paragraphs inside the one that anchors it.
+        frame.name = "txbxContent";
+        frame.children = chartParagraphs(chart);
+        if (chart.truncated) story.truncated = true;
+      }
+    };
     // The package relationship names the main part; Word for the web saves word/document2.xml.
     const mainPart = (fallback: string) => {
       const target = has("_rels/.rels")
@@ -4008,6 +4078,7 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
       const doc = readText(main, styleRunHidden);
       if (styles) applyWordStyleScripts(doc, styles);
       omitWordFieldCodes(doc);
+      readCharts(doc, main);
       let notesCut = false;
       // Footnotes and endnotes live in their own parts; put each inline where it is referenced.
       for (const kind of ["footnote", "endnote"]) {
@@ -4361,6 +4432,7 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
         const slidePart = readText(name);
         // Notes pages follow the notes master, not the slide's layout.
         pptxTemplateSymbol = undefined;
+        readCharts(slidePart, name);
         // LibreOffice saves a slide number field with the same placeholder as in ODP.
         for (const field of all(slidePart, "fld"))
           if (field.attrs.type === "slidenum")
