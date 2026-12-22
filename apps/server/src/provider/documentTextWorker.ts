@@ -1373,7 +1373,7 @@ function xml(
   odfTextStyles?: OdfTextStyles,
   odfHiddenLayers?: Set<string>,
   partial = false,
-  odfFormula?: (href: string) => XmlNode | undefined,
+  linkedPart?: (reference: string) => XmlNode | undefined,
   wordComplexScript?: WordComplexScript,
   pptxTemplateSymbol?: PptxTemplateSymbol,
 ): XmlNode {
@@ -2347,16 +2347,24 @@ function xml(
       }
     }
     if (
-      odfFormula &&
+      linkedPart &&
       node.name === "object" &&
       node.attrs.href &&
       namespaceOf(tag.name, [...stack, node]) === ODF_DRAW_NS
     ) {
       // Resolved here so notes and paragraphs around the formula see it as text.
-      const math = odfFormula(node.attrs.href);
+      const math = linkedPart(node.attrs.href);
       if (math) {
         // An Impress formula is a shape of its own, not part of a paragraph, so it ends its line.
         node.children = extension === ".odp" ? [math, "\n"] : [math];
+        node.hasText = true;
+      }
+    }
+    if (linkedPart && office && node.name === "chart" && node.attrs.id) {
+      // Resolved here so a chart with text replaces its mc:Fallback copy.
+      const chart = linkedPart(node.attrs.id);
+      if (chart) {
+        node.children = [chart];
         node.hasText = true;
       }
     }
@@ -3982,7 +3990,7 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
       odfTextStyles?: OdfTextStyles,
       odfHiddenLayers?: Set<string>,
       partial?: boolean,
-      odfFormula?: (href: string) => XmlNode | undefined,
+      linkedPart?: (reference: string) => XmlNode | undefined,
     ): XmlNode => {
       try {
         const data = files.get(part(name));
@@ -3994,7 +4002,7 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
           odfTextStyles,
           odfHiddenLayers,
           partial,
-          odfFormula,
+          linkedPart,
           wordComplexScript,
           pptxTemplateSymbol,
         );
@@ -4011,10 +4019,11 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
       wordStyles?: WordStyleRunHidden,
       odfTextStyles?: OdfTextStyles,
       odfHiddenLayers?: Set<string>,
-      odfFormula?: (href: string) => XmlNode | undefined,
-    ) => read(name, wordStyles, odfTextStyles, odfHiddenLayers, true, odfFormula);
+      linkedPart?: (reference: string) => XmlNode | undefined,
+    ) => read(name, wordStyles, odfTextStyles, odfHiddenLayers, true, linkedPart);
+    let chartsCut = false;
     const endIfCut = (tree: XmlNode) => {
-      if (tree.truncated) throw new Truncation("XML node limit");
+      if (tree.truncated || chartsCut) throw new Truncation("XML node limit");
     };
     const partRels = (name: string) =>
       NodePath.posix.join(
@@ -4028,22 +4037,26 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
           .filter((rel) => rel.attrs.TargetMode !== "External")
           .map((rel) => [rel.attrs.Id, rel.attrs]),
       );
-    // A chart lives in its own part; put its text where the slide or page draws it.
-    const readCharts = (story: XmlNode, name: string) => {
-      const frames = [...all(story, "chart")];
-      if (!frames.length) return;
-      const targets = relations(partRels(name));
-      for (const frame of frames) {
-        const target = targets.get(frame.attrs.id)?.Target;
-        if (!target) continue;
-        const chart = readText(
-          NodePath.posix.resolve(`/${NodePath.posix.dirname(name)}`, target).slice(1),
-        );
+    // A chart lives in its own part. Office writes one per chart, so a part named again is damage,
+    // and reading it once keeps such a file from multiplying its text.
+    const chartReader = (name: string) => {
+      let targets: ReturnType<typeof relations> | undefined;
+      const seen = new Set<string>();
+      return (reference: string): XmlNode | undefined => {
+        targets ??= relations(partRels(name));
+        const target = targets.get(reference)?.Target;
+        if (!target) return;
+        const chartPath = NodePath.posix
+          .resolve(`/${NodePath.posix.dirname(name)}`, target)
+          .slice(1);
+        if (seen.has(chartPath)) return;
+        seen.add(chartPath);
+        const chart = readText(chartPath);
+        if (chart.truncated) chartsCut = true;
+        const content = chartParagraphs(chart);
         // Like a text box, it holds its own paragraphs inside the one that anchors it.
-        frame.name = "txbxContent";
-        frame.children = chartParagraphs(chart);
-        if (chart.truncated) story.truncated = true;
-      }
+        if (content.some(hasCellText)) return { name: "txbxContent", attrs: {}, children: content };
+      };
     };
     // The package relationship names the main part; Word for the web saves word/document2.xml.
     const mainPart = (fallback: string) => {
@@ -4075,10 +4088,9 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
         .resolve(dir, relationTarget("numbering") || "numbering.xml")
         .slice(1);
       const applyTasks = wordTaskListFormatter(files.get(part(numberingPath)));
-      const doc = readText(main, styleRunHidden);
+      const doc = readText(main, styleRunHidden, undefined, undefined, chartReader(main));
       if (styles) applyWordStyleScripts(doc, styles);
       omitWordFieldCodes(doc);
-      readCharts(doc, main);
       let notesCut = false;
       // Footnotes and endnotes live in their own parts; put each inline where it is referenced.
       for (const kind of ["footnote", "endnote"]) {
@@ -4429,10 +4441,9 @@ async function* document(path: string, extension: string): AsyncGenerator<TextPa
         }
         const name = NodePath.posix.resolve(`/${presentationDir}`, target).slice(1);
         pptxTemplateSymbol = slideTemplateSymbol(name);
-        const slidePart = readText(name);
+        const slidePart = readText(name, undefined, undefined, undefined, chartReader(name));
         // Notes pages follow the notes master, not the slide's layout.
         pptxTemplateSymbol = undefined;
-        readCharts(slidePart, name);
         // LibreOffice saves a slide number field with the same placeholder as in ODP.
         for (const field of all(slidePart, "fld"))
           if (field.attrs.type === "slidenum")
