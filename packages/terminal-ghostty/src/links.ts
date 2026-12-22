@@ -45,7 +45,7 @@ const PATH_CHAR = String.raw`(?:[${WORD}.~@$+\-#=%]|\[{1,2}[${WORD}.\-]+\]{1,2}(
 const LINE_AND_COLUMN = String.raw`(?::\d+){0,2}`;
 // `dir/file`, `/dir`, `~/dir`, `../..` or `C:\dir`, or a lone `file.ext` that a position follows.
 const PATH_PATTERN = new RegExp(
-  String.raw`${TOKEN_START}(?:(?:[A-Za-z]:|${FIRST_CHAR}+)?(?:[/\\]${PATH_CHAR}+)+(?:(?<!\.)|(?<=[/\\]\.{1,2}))|${FIRST_CHAR}+\.\p{L}[${WORD}]*(?=:\d|\(\d+[,:)]|[,:]?(?: on)? line \d))${LINE_AND_COLUMN}`,
+  String.raw`${TOKEN_START}(?:(?:[A-Za-z]:|\\\\${FIRST_CHAR}+(?=\\)|${FIRST_CHAR}+)?(?:[/\\]${PATH_CHAR}+)+(?:(?<!\.)|(?<=[/\\]\.{1,2}))|${FIRST_CHAR}+\.\p{L}[${WORD}]*(?=:\d|\(\d+[,:)]|[,:]?(?: on)? line \d))${LINE_AND_COLUMN}`,
   "gu",
 );
 const QUOTED_PATTERN = new RegExp(
