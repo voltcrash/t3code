@@ -2360,7 +2360,13 @@ function xml(
         node.hasText = true;
       }
     }
-    if (linkedPart && office && node.name === "chart" && node.attrs.id) {
+    if (
+      linkedPart &&
+      office &&
+      node.name === "chart" &&
+      node.attrs.id &&
+      !stack.some((ancestor) => ancestor.pptxHidden || ancestor.docxHidden)
+    ) {
       // Resolved here so a chart with text replaces its mc:Fallback copy.
       const chart = linkedPart(node.attrs.id);
       if (chart) {
