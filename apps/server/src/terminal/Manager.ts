@@ -1041,6 +1041,9 @@ const INTERACTIVE_SHELL_NAMES = new Set([
   "tcsh",
   "csh",
   "nu",
+  "pwsh",
+  "elvish",
+  "xonsh",
 ]);
 
 function deriveSubprocessInspectResult(
