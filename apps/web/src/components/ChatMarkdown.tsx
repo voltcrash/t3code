@@ -261,6 +261,7 @@ import { handleMarkdownFragmentClick } from "./chat/markdownFragments";
 import { hastHasText, hastPlainTextDeep, plainHastText } from "./chat/markdownHast.logic";
 import {
   extractCodeBlock,
+  codeReferenceTitle,
   extractFenceLanguage,
   extractFenceTitle,
   extractPreCodeMeta,
@@ -2271,7 +2272,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
     }
 
     const language = extractFenceLanguage(codeBlock.className);
-    const fenceTitle = extractFenceTitle(extractPreCodeMeta(node, text));
+    const fenceTitle =
+      codeReferenceTitle(language) ?? extractFenceTitle(extractPreCodeMeta(node, text));
     const highlightedCode = (
       <RenderErrorBoundary
         resetKeys={[codeBlock.code, language, diffThemeName, isStreaming]}

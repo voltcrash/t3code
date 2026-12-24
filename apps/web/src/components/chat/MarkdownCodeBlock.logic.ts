@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import type { Element } from "hast";
+import { getFiletypeFromFileName } from "@pierre/diffs/utils/getFiletypeFromFileName";
 
 import type { DiffThemeName } from "../../lib/diffRendering";
 
@@ -11,7 +12,19 @@ export function extractFenceLanguage(className: string | undefined): string {
   return match?.[1] ?? "text";
 }
 
+// Cursor and Grok quote a file as ```12:15:src/app.ts, with the lines and path in place of a language.
+const CODE_REFERENCE_REGEX = /^(\d+):(\d+):(.+)$/;
+
+/** `src/app.ts:12-15` for a Cursor code reference. */
+export function codeReferenceTitle(language: string): string | null {
+  const [, start, end, path] = CODE_REFERENCE_REGEX.exec(language) ?? [];
+  if (path === undefined) return null;
+  return start === end ? `${path}:${start}` : `${path}:${start}-${end}`;
+}
+
 export function highlighterLanguageOf(language: string): string {
+  const referencedPath = CODE_REFERENCE_REGEX.exec(language)?.[3];
+  if (referencedPath !== undefined) return getFiletypeFromFileName(referencedPath);
   // Shiki doesn't bundle a gitignore grammar; ini is a close match.
   return language === "gitignore" ? "ini" : language;
 }

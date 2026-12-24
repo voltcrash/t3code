@@ -1,3 +1,4 @@
+import { splitFilePathPosition } from "@t3tools/shared/fileLinks";
 import { useGT } from "gt-react";
 import { PlayIcon, WrapTextIcon, CheckIcon, CopyIcon } from "lucide-react";
 import { toHtml } from "hast-util-to-html";
@@ -105,7 +106,12 @@ function MarkdownCodeBlockTitleContent({
   if (fenceTitle) {
     return (
       <>
-        <PierreEntryIcon pathValue={fenceTitle} kind="file" theme={theme} className="size-3.5" />
+        <PierreEntryIcon
+          pathValue={splitFilePathPosition(fenceTitle).path}
+          kind="file"
+          theme={theme}
+          className="size-3.5"
+        />
         <span dir="ltr" className="truncate">
           {fenceTitle}
         </span>
