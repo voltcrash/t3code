@@ -88,6 +88,8 @@ const STANDALONE_JS_TEST = /^(test|spec)\.([cm]?[jt]s|[jt]sx)$/i;
 // Gradle source sets such as `src/androidTest/kotlin`. `src/speedTest/index.ts` can be product code.
 const GRADLE_TEST_PATH =
   /(^|\/)src\/[a-z]\w*Test\/(?:(?:assets|groovy|java|kotlin|res|resources|scala)\/|AndroidManifest\.xml$)/;
+// Perl keeps its tests in `t/`, and tests only the author runs in `xt/`.
+const PERL_TEST_PATH = /(^|\/)x?t\/(?:.+\/)?[^/]+\.t$/;
 const TEST_DIRS = new Set([
   "__tests__",
   "__test__",
@@ -156,6 +158,7 @@ export function classifyChangedFile(path: string): ChangedFileKind {
     TEST_NAME.test(name) ||
     CLASS_TEST_NAME.test(name) ||
     STANDALONE_JS_TEST.test(name) ||
+    PERL_TEST_PATH.test(path) ||
     inDir(TEST_DIRS) ||
     segments.some((segment) => DOTNET_TEST_DIR.test(segment)) ||
     GRADLE_TEST_PATH.test(path) ||
