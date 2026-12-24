@@ -3,7 +3,8 @@ import type { Element } from "hast";
 
 import type { DiffThemeName } from "../../lib/diffRendering";
 
-const CODE_FENCE_LANGUAGE_REGEX = /(?:^|\s)language-([^\s]+)/;
+// Attributes can follow the language with no space: ```rust,no_run in Rust docs, ```js{1,3} in VitePress.
+const CODE_FENCE_LANGUAGE_REGEX = /(?:^|\s)language-([^\s,{]+|\S+)/;
 
 /** The fence's own language, which the block's label names. */
 export function extractFenceLanguage(className: string | undefined): string {
