@@ -46,6 +46,8 @@ const GENERATED_FILES = new Set([
   "podfile.lock",
   "poetry.lock",
   "pubspec.lock",
+  "lint-baseline.xml",
+  "verification-metadata.xml",
   "uv.lock",
   "yarn.lock",
 ]);
