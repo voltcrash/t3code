@@ -51,6 +51,8 @@ const GENERATED_FILES = new Set([
 ]);
 const GENERATED_NAME =
   /(^zz_generated\.|\.generated\.|\.gen\.|\.(g|freezed)\.dart$|\.designer\.cs$|\.g(\.i)?\.cs$|\.pb\.((gw|validate)\.)?go$|\.connect\.go$|_easyjson\.go$|\.sql\.go$|_templ\.go$|\.twirp\.go$|_generated\.(go|h|rs|swift|dart)$|\.(pb|grpc)\.swift$|\.pb(grpc|enum|json|server)?\.dart$|_pb2(_grpc)?\.pyi?$|_pb\.(js|ts|d\.ts|rb)$|\.pb-c\.[ch]$|\.pb\.(cc|h)$|\.min\.(js|css)$|\.([cm]?js|jsx|d\.[cm]?ts|css)\.map$)/i;
+// Yarn downloads itself and its plugins here. `.yarn/patches` holds edits people make.
+const YARN_DOWNLOAD_PATH = /(^|\/)\.yarn\/(?:releases|plugins|sdks)\//;
 const GENERATED_DIRS = new Set(["__generated__", "_generated", "generated"]);
 // The schema state Entity Framework and Drizzle Kit write beside each migration.
 const MIGRATION_SNAPSHOT_PATH =
@@ -148,6 +150,7 @@ export function classifyChangedFile(path: string): ChangedFileKind {
     GENERATED_FILES.has(name.toLowerCase()) ||
     GENERATED_NAME.test(name) ||
     name === "wire_gen.go" ||
+    YARN_DOWNLOAD_PATH.test(path) ||
     inDir(GENERATED_DIRS)
   )
     return "generated";
