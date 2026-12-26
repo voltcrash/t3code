@@ -41,7 +41,7 @@ export function showLiveDictation(editor: Editor, session: VoiceInputSession): (
   const element = dom.ownerDocument.createElement("span");
   element.dataset.liveDictation = "";
   element.setAttribute("aria-hidden", "true");
-  element.className = "text-muted-foreground";
+  element.className = "select-none text-muted-foreground";
   const settled = dom.ownerDocument.createTextNode("");
   const tentative = dom.ownerDocument.createElement("span");
   tentative.className = "opacity-70";
