@@ -4,6 +4,7 @@ import {
   type ThreadGroupRow,
 } from "@t3tools/client-runtime/state/thread-groups";
 import { useAtomValue } from "@effect/atom-react";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
 import {
@@ -1560,6 +1561,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const metrics = useThreadRowMetrics();
   const gt = useGT();
   const m = useMessages();
+  const formattingLocale = useFormattingLocale();
   const {
     thread,
     variant,
@@ -1825,10 +1827,15 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       snoozeSecondary === "snooze" && sharedSnoozePresets
         ? sharedSnoozePresets
         : resolveThreadListSnoozePresets(
-            { secondary: snoozeSecondary, now: snoozeMinute, presets: snoozePresetSettings },
+            {
+              secondary: snoozeSecondary,
+              now: snoozeMinute,
+              presets: snoozePresetSettings,
+              locale: formattingLocale,
+            },
             m,
           ),
-    [m, sharedSnoozePresets, snoozeMinute, snoozePresetSettings, snoozeSecondary],
+    [formattingLocale, m, sharedSnoozePresets, snoozeMinute, snoozePresetSettings, snoozeSecondary],
   );
   const refreshSnoozeMinute = () => {
     if (snoozeSecondary !== "snooze") return;
@@ -2322,6 +2329,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
               secondary: snoozeSecondary,
               now: threadListMinute(new Date().toISOString()),
               presets: snoozePresetSettings,
+              locale: formattingLocale,
             },
             m,
           );

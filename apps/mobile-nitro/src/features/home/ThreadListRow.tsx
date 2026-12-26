@@ -71,7 +71,7 @@ import { Text, View } from "nitro-ui-renderer";
 
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge.tsx";
 import { useSecondClock } from "../../lib/useSecondClock.ts";
-import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
+import { currentFormattingLocale, type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { selectSplitDetail, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
@@ -442,7 +442,7 @@ function rowSnoozeMenu(
   const cached = snoozePresetsBySettings.get(key);
   if (cached?.minute === minute && cached.resolve === resolve) return cached;
   const presets = resolveThreadListSnoozePresets(
-    { secondary: "snooze", now: minute, presets: settings },
+    { secondary: "snooze", now: minute, presets: settings, locale: currentFormattingLocale() },
     resolve,
   );
   const entries: MenuEntry[] = presets.map((preset) => ({

@@ -13,6 +13,7 @@ import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import * as Dialog from "../../components/ui/Dialog";
 import { serverEnvironment } from "../../state/server";
 import { shellEnvironment } from "../../state/shell";
@@ -57,6 +58,7 @@ export function ThreadHeader(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  const formattingLocale = useFormattingLocale();
   const goBack = useWorkspaceBackNavigation();
   const { toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
@@ -86,7 +88,12 @@ export function ThreadHeader(props: {
     });
     if (snoozeKey) {
       const date = new Date(now);
-      const choices = threadTitleSnoozes(date, serverConfig.settings.snoozePresets, m);
+      const choices = threadTitleSnoozes(
+        date,
+        serverConfig.settings.snoozePresets,
+        m,
+        formattingLocale,
+      );
       titleMenu.push({
         id: `${snoozeKey}:${date.toDateString()}`,
         title: gt`Snooze until`,

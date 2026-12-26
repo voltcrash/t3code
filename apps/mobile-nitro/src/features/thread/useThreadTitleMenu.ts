@@ -8,7 +8,7 @@ import {
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { msg } from "gt-i18n";
-import { useMessages } from "../../i18n/messages.ts";
+import { currentFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScopeDenied } from "../../state/server.ts";
 import { useNowAfter, useThreadListNow } from "../../state/threadList.ts";
@@ -53,7 +53,12 @@ export function useThreadTitleMenu(
       if (id === pin.id) return void Actions[pin.id](thread);
       if (id === primary.id) return void Actions[primary.id](thread);
       if (id !== snooze.id || !menu.snooze) return;
-      const choices = threadTitleSnoozes(new Date(), config.settings.snoozePresets, m);
+      const choices = threadTitleSnoozes(
+        new Date(),
+        config.settings.snoozePresets,
+        m,
+        currentFormattingLocale(),
+      );
       const index = await chooseOption(snooze.title, [
         ...choices.map(({ title, subtitle }) => ({
           title: [title, subtitle].filter(Boolean).join(" · "),

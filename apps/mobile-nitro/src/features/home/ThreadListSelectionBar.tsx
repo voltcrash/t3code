@@ -8,7 +8,7 @@ import { msg, part, plural } from "gt-i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Application, Text, View } from "nitro-ui-renderer";
 
-import { useMessages } from "../../i18n/messages.ts";
+import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { type MenuItem, MenuOverlay } from "../../ui/MenuButton.tsx";
 import { useFloatingBottom } from "../../ui/bottomInsets.ts";
@@ -45,6 +45,7 @@ export function ThreadListSelectionBar(props: {
 }) {
   const theme = useTheme();
   const m = useMessages();
+  const formattingLocale = useFormattingLocale();
   const insets = useSafeArea("left", "right");
   const bottomOffset = useFloatingBottom(12);
   const clearance = bottomOffset + SELECTION_BAR_HEIGHT;
@@ -107,7 +108,12 @@ export function ThreadListSelectionBar(props: {
   const displayedSnoozePresets =
     plan.snooze.length > 0
       ? resolveThreadListSnoozePresets(
-          { secondary: "snooze", now: props.now, presets: props.snoozePresetSettings },
+          {
+            secondary: "snooze",
+            now: props.now,
+            presets: props.snoozePresetSettings,
+            locale: formattingLocale,
+          },
           m,
         )
       : [];

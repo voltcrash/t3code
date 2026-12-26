@@ -26,6 +26,7 @@ import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
@@ -103,6 +104,7 @@ export function useThreadListSelection(input: {
   readonly selectionBar: ReactNode;
 } {
   const m = useMessages();
+  const locale = useFormattingLocale();
 
   const { active, selection, onSelectionChange } = input;
   const visibleKeys = input.visibleThreads.map(threadSelectionKey);
@@ -204,7 +206,7 @@ export function useThreadListSelection(input: {
       ? EMPTY_PRESETS
       : (input.resolvedSnoozePresets.get(snoozeEnvironmentId) ??
         resolveThreadListSnoozePresets(
-          { secondary: "snooze", now: input.now, presets: snoozePresetSettings },
+          { secondary: "snooze", now: input.now, presets: snoozePresetSettings, locale },
           m,
         ));
 

@@ -21,7 +21,7 @@ import { Platform } from "nitro-ui-core";
 import { useRef } from "react";
 import { Text, View } from "nitro-ui-renderer";
 
-import { useMessages } from "../../i18n/messages.ts";
+import { currentFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { ContextMenu, type MenuEntry } from "../../ui/ContextMenu.tsx";
 import { Icon } from "../../ui/Icon.tsx";
@@ -233,7 +233,12 @@ export function ThreadGroupHeader(props: {
           };
     if (snoozed) return [newThreadEntry, ...leadingEntries, wakeEntry, ...editEntries];
     const presets = resolveThreadListSnoozePresets(
-      { secondary: "snooze", now: new Date().toISOString(), presets: props.snoozePresetSettings },
+      {
+        secondary: "snooze",
+        now: new Date().toISOString(),
+        presets: props.snoozePresetSettings,
+        locale: currentFormattingLocale(),
+      },
       m,
     );
     shownSnoozePresets.current = presets;

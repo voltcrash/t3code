@@ -147,8 +147,13 @@ export function threadTitleActions(thread: EnvironmentThreadShell, now: string) 
   } as const;
 }
 
-export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSetting[], resolve: M) {
-  const shown = resolveSnoozePresets(now, { presets }, resolve);
+export function threadTitleSnoozes(
+  now: Date,
+  presets: readonly SnoozePresetSetting[],
+  resolve: M,
+  locale: string,
+) {
+  const shown = resolveSnoozePresets(now, { presets, locale }, resolve);
   return shown.map(({ id, label, whenLabel }) => ({
     id,
     title: label,
@@ -167,11 +172,17 @@ export function resolveThreadListSnoozePresets(
     readonly secondary: "snooze" | null;
     readonly now: string;
     readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
+    /** The app's formatting locale, for the weekday or date a preset names. */
+    readonly locale: string;
   },
   resolve: M = mSource,
 ): ReadonlyArray<SnoozePreset> {
   return input.secondary === "snooze"
-    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
+    ? resolveSnoozePresets(
+        new Date(input.now),
+        { ...presetOptions(input.presets), locale: input.locale },
+        resolve,
+      )
     : [];
 }
 
