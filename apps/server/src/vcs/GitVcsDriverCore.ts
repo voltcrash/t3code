@@ -9965,6 +9965,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       ["branch", "--no-track", "--", input.branch, startPoint],
       { fallbackErrorDetail },
     );
+    if (startPoint.startsWith("refs/heads/") || startPoint.startsWith("refs/tags/")) return;
     const startRef = yield* executeGit(
       `${operation}.resolveStartPoint`,
       input.cwd,
