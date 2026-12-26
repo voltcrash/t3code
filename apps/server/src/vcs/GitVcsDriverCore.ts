@@ -3873,28 +3873,34 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     cwd: string,
     branch: string,
   ) {
-    const pushRemoteName = yield* resolveConfiguredPushRemoteName(cwd, branch).pipe(
-      Effect.orElseSucceed(() => null),
+    const [pushRemoteName, remoteNames] = yield* Effect.all(
+      [
+        resolveConfiguredPushRemoteName(cwd, branch).pipe(Effect.orElseSucceed(() => null)),
+        listRemoteNames(cwd),
+      ],
+      { concurrency: 2 },
     );
-    const primaryRemoteName = yield* findPrimaryRemoteName(cwd).pipe(
-      Effect.orElseSucceed(() => null),
-    );
-    const remoteNames = yield* listRemoteNames(cwd);
-    let published: string | null = null;
+    if (remoteNames.length === 0) return null;
+    const primaryRemoteName = remoteNames.includes("origin") ? "origin" : (remoteNames[0] ?? null);
     const refNames = new Set<string>();
     for (const remoteName of [pushRemoteName, primaryRemoteName, ...remoteNames]) {
       if (remoteName === null || !remoteNames.includes(remoteName)) continue;
       refNames.add(`refs/remotes/${remoteName}/${branch}`);
       refNames.add(`refs/remotes/${remoteName}/${resolvePublishBranchName(branch, remoteName)}`);
     }
-    for (const refName of refNames) {
-      const exists = yield* executeGit(
-        "GitVcsDriver.resolvePublishedBranchRef.hasCommit",
-        cwd,
-        ["rev-parse", "--verify", "--quiet", `${refName}^{commit}`],
-        { allowNonZeroExit: true },
-      ).pipe(Effect.map((result) => result.exitCode === 0));
-      if (!exists) continue;
+    const existingRefs = yield* Effect.filter(
+      [...refNames],
+      (refName) =>
+        executeGit(
+          "GitVcsDriver.resolvePublishedBranchRef.hasCommit",
+          cwd,
+          ["rev-parse", "--verify", "--quiet", `${refName}^{commit}`],
+          { allowNonZeroExit: true },
+        ).pipe(Effect.map((result) => result.exitCode === 0)),
+      { concurrency: "unbounded" },
+    );
+    let published: string | null = null;
+    for (const refName of existingRefs) {
       if (
         published === null ||
         (!(yield* isAncestorRef(cwd, refName, published)) &&
