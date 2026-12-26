@@ -8191,6 +8191,9 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       repository.currentBranch,
       input.baseRef,
     );
+    if (mergeBase === "HEAD" || mergeBase === head.stdout.trim()) {
+      return { commits: [], truncated: false };
+    }
     const result = yield* executeGit(
       "GitVcsDriver.getReviewBranchCommits",
       cwd,
