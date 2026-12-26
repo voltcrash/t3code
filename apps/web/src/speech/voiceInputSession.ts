@@ -59,8 +59,11 @@ export type VoiceRecordingContext = {
   readonly clientSettings: ClientSettings;
   readonly cleanup: boolean;
   readonly cleanupPrepared: PreparedConnection | null;
-  /** False when the editor shows no live transcript, so the stream skips partial text. */
-  readonly partialText: boolean;
+  /**
+   * False when the editor shows no live transcript, so the stream skips partial text.
+   * "native-streaming" asks for it only from a model that streams natively.
+   */
+  readonly partialText: boolean | "native-streaming";
 };
 
 export type VoiceInputTarget = {
@@ -165,7 +168,10 @@ export class VoiceInputSession {
       getStreamingEnabled: () =>
         this.target?.readContext().clientSettings.speechStreaming ??
         DEFAULT_CLIENT_SETTINGS.speechStreaming,
-      getPartialText: () => this.target?.readContext().partialText ?? true,
+      getPartialText: (nativeStreaming: boolean) => {
+        const partialText = this.target?.readContext().partialText ?? true;
+        return partialText === "native-streaming" ? nativeStreaming : partialText;
+      },
       getTranscriptionOptions: (): SpeechTranscriptionOptions => {
         const context = this.target?.readContext();
         if (!context) throw translatableError(msg("Voice input has no draft to record into."));
@@ -315,7 +321,10 @@ export class VoiceInputSession {
         if (this.target?.attachRecording) {
           for (const listener of registryListeners) listener();
         }
-        if (state.phase !== "recording" && state.phase !== "transcribing")
+        // The live text stands in for the transcript until cleanup delivers it.
+        if (state.phase === "post-processing")
+          this.publishActivity({ ...SILENT_ACTIVITY, preview: this.activity.preview });
+        else if (state.phase !== "recording" && state.phase !== "transcribing")
           this.publishActivity(SILENT_ACTIVITY);
         if (state.phase === "error") {
           this.pendingSubmission = null;
@@ -357,6 +366,11 @@ export class VoiceInputSession {
   };
 
   readonly getActivity = (): VoiceInputSessionActivity => this.activity;
+
+  /** Where the transcript would land in this recording's draft if it now held `text`. */
+  locateTranscript(text: string, transcript: string) {
+    return this.controller.locateTranscript(text, transcript);
+  }
 
   /** The recording's levels so far, mutated in place as each one arrives. */
   readonly getLevelHistory = (): Float32Array => this.levelHistory;

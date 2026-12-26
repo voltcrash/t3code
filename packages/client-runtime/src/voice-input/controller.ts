@@ -188,35 +188,22 @@ function mapPosition(before: string, text: string, position: number, suffixFirst
   return text.length - suffix;
 }
 
-export function resolveTranscriptCommit(
+// A select-all is usually left over from copying the draft, not a request to replace it.
+const coversDraft = (text: string, { start, end }: VoiceDraftSnapshot["selection"]) =>
+  text.length > 0 && start === 0 && end === text.length;
+
+/** The range of the current draft a transcript replaces, and the transcript with its word spacing. */
+function resolveTranscriptInsertion(
   captured: VoiceDraftSnapshot,
-  current: VoiceDraftSnapshot | null,
-  transcript: string,
+  text: string,
+  replacement: string,
   locale: string,
-  edit?: "paste",
-): TranscriptCommitResult {
-  if (!current || current.ownerKey !== captured.ownerKey) {
-    return { kind: "stale" };
-  }
-
-  const replacement = transcript.trim();
-  if (replacement.length === 0) {
-    return { kind: "empty" };
-  }
-
-  const { text } = current;
+  pasteSelection?: VoiceDraftSnapshot["selection"],
+) {
   // An edit made while recording (a citation, a paste) is never replaced. The edit's position is
   // ambiguous over repeated text, so insert after the selection under both extreme alignments.
   const unchanged = text === captured.text;
-  // A select-all is usually left over from copying the draft, not a request to replace it.
-  const coversDraft = ({ start, end }: VoiceDraftSnapshot["selection"]) =>
-    text.length > 0 && start === 0 && end === text.length;
-  const keepsDraft = unchanged && coversDraft(captured.selection);
-  // Leave the transcript with the caret after it, unless a native paste still targets the selection.
-  const selection =
-    keepsDraft && !edit && coversDraft(current.selection)
-      ? { start: text.length, end: text.length }
-      : current.selection;
+  const keepsDraft = unchanged && coversDraft(text, captured.selection);
   const end = unchanged
     ? captured.selection.end
     : Math.max(
@@ -224,7 +211,8 @@ export function resolveTranscriptCommit(
         mapPosition(captured.text, text, captured.selection.end, true),
       );
   const start = unchanged && !keepsDraft ? captured.selection.start : end;
-  const pasteSpansStart = edit === "paste" && selection.start < start && selection.end > start;
+  const pasteSpansStart =
+    pasteSelection !== undefined && pasteSelection.start < start && pasteSelection.end > start;
   const isEmptySelection = start === end;
   const language = locale.split(/[-_]/)[0]!.toLowerCase();
   let insertion = replacement;
@@ -233,7 +221,7 @@ export function resolveTranscriptCommit(
     // Auto has no resolved locale: space known word-separated scripts without changing CJK.
     // Bengali and Devanagari vowel signs also match \p{M}; (?!\p{M}) keeps the base match linear,
     // and (?!\p{Pd}) keeps a Hebrew maqaf (a dash, not a word end) joined to the next word.
-    const caret = pasteSpansStart ? selection.end : start;
+    const caret = pasteSpansStart ? pasteSelection.end : start;
     let leftBase = caret;
     while (leftBase > 0 && /\p{M}/u.test(text[leftBase - 1]!)) leftBase -= 1;
     const left = text.slice(Math.max(0, leftBase - 3), caret);
@@ -271,6 +259,38 @@ export function resolveTranscriptCommit(
       (!left || /\s$/.test(left));
     insertion = `${leftNeedsBoundary ? " " : ""}${replacement}${rightNeedsBoundary ? " " : ""}`;
   }
+  return { start, end, insertion, keepsDraft, pasteSpansStart };
+}
+
+export function resolveTranscriptCommit(
+  captured: VoiceDraftSnapshot,
+  current: VoiceDraftSnapshot | null,
+  transcript: string,
+  locale: string,
+  edit?: "paste",
+): TranscriptCommitResult {
+  if (!current || current.ownerKey !== captured.ownerKey) {
+    return { kind: "stale" };
+  }
+
+  const replacement = transcript.trim();
+  if (replacement.length === 0) {
+    return { kind: "empty" };
+  }
+
+  const { text } = current;
+  const { start, end, insertion, keepsDraft, pasteSpansStart } = resolveTranscriptInsertion(
+    captured,
+    text,
+    replacement,
+    locale,
+    edit === "paste" ? current.selection : undefined,
+  );
+  // Leave the transcript with the caret after it, unless a native paste still targets the selection.
+  const selection =
+    keepsDraft && !edit && coversDraft(text, current.selection)
+      ? { start: text.length, end: text.length }
+      : current.selection;
 
   // A native paste still needs to replace its whole selection. Keep the selected
   // letters together immediately before the transcript until the paste succeeds.
@@ -414,6 +434,26 @@ export class VoiceInputController {
 
   get currentState(): VoiceInputState {
     return this.state;
+  }
+
+  /**
+   * Where the transcript would land if this recording ended now, in a draft holding `text`, so an
+   * editor can show live words in that place without adding them to the draft. The text from
+   * `start` to `end` is what it would replace.
+   */
+  locateTranscript(
+    text: string,
+    transcript: string,
+  ): { readonly start: number; readonly end: number; readonly insertion: string } | null {
+    const replacement = transcript.trim();
+    if (!this.capturedDraft || !this.transcription || replacement.length === 0) return null;
+    const { start, end, insertion } = resolveTranscriptInsertion(
+      this.capturedDraft,
+      text,
+      replacement,
+      this.transcription.locale,
+    );
+    return { start, end, insertion };
   }
 
   async start(): Promise<void> {

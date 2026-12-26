@@ -915,7 +915,7 @@ function SpeechEngineRows({
         devicePreference
         description={
           supported.supportsStreaming
-            ? gt`Transcribe while recording. Either way, the draft updates after you stop. Turn off to transcribe after stopping, which may help when transcription falls behind.`
+            ? gt`Shows your words in the chat message as you speak. Turn off to transcribe after stopping, which may help when transcription falls behind.`
             : gt`This model doesn’t support native streaming.`
         }
         control={

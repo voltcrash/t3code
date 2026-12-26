@@ -43,7 +43,7 @@ export function createBrowserVoiceInputPlatform(input: {
   readonly getStatusListener?: () => ((status: EnvironmentSpeechStatus) => void) | undefined;
   readonly getStreamingEnabled: () => boolean;
   /** False when the recording's editor shows no live transcript. */
-  readonly getPartialText?: () => boolean;
+  readonly getPartialText?: (nativeStreaming: boolean) => boolean;
   readonly getMicrophoneId: () => string | Promise<string>;
   readonly onLevel: (level: number) => void;
   readonly onText: (text: SpeechStreamText) => void;
@@ -156,7 +156,7 @@ export function createBrowserVoiceInputPlatform(input: {
         canSend: input.hasAudioConsent,
         options: recordingOptions,
         audioEncoding: status.supportsStreamPcm16 ? "pcm16" : "float32",
-        partialText: input.getPartialText?.() ?? true,
+        partialText: input.getPartialText?.(nativeStreaming) ?? true,
         signal: options.signal,
         onText: input.onText,
         onError: (error) => input.onError(messageFromError(error)),

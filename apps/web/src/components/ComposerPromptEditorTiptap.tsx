@@ -184,6 +184,7 @@ import {
   type AssistantCitationOccurrence,
 } from "./chat/assistantCitationCommentDismissal";
 import { composerCodeBlockHighlight } from "./composerCodeBlockHighlight";
+import { ComposerLiveDictationExtension, showLiveDictation } from "./composerLiveDictation";
 import {
   importPastedComposerText,
   type PastedComposerClipboard,
@@ -196,6 +197,7 @@ import {
   type ComposerAttachmentInsertion,
 } from "@t3tools/client-runtime/composer-editor/attachment-insertion";
 import type { ComposerDraftContextRecords } from "./composerContextPresentation";
+import type { VoiceInputSession } from "~/speech/voiceInputSession";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 export interface ComposerPromptEditorHandle {
@@ -267,6 +269,8 @@ export interface ComposerPromptEditorProps {
   onCitationDraftSave?: (replacedValue: string, savedValue: string, draftKey: string) => void;
   /** Stored draft accessors so citation-comment dictation survives switching threads. */
   citationVoiceDraft?: ComposerCitationVoiceDraft | undefined;
+  /** The dictation recording into this draft, whose live text shows where its transcript will land. */
+  dictation?: VoiceInputSession | null | undefined;
   onPaste: (
     event: React.ClipboardEvent<HTMLElement>,
     readClipboard: (plainTextOnly: boolean) => PastedComposerClipboard,
@@ -1311,6 +1315,7 @@ function createComposerExtensions(richText: boolean) {
     ComposerCitationExtension,
     ComposerContextReferenceExtension,
     ComposerChipSelectionExtension,
+    ComposerLiveDictationExtension,
     ComposerImeSelectAll,
     ...(richText
       ? [
@@ -1431,6 +1436,7 @@ function ComposerPromptEditorTiptapInner(
     onCitationSubmitAndSend,
     onCitationDraftSave,
     citationVoiceDraft,
+    dictation,
     onPaste,
     editorRef,
     restoreFocusRef,
@@ -2509,6 +2515,12 @@ function ComposerPromptEditorTiptapInner(
     value,
   ]);
 
+  // After the controlled value, so ending a dictation swaps its live text for the transcript in one paint.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- draws the live text of an external recording into the editor without rendering per update
+  useLayoutEffect(() => {
+    if (editor && dictation) return showLiveDictation(editor, dictation);
+  }, [editor, dictation]);
+
   // KeepAlive threads stay mounted out of sight; save and close any open citation comment before
   // another thread takes the viewport so its portal popover does not float over the active thread.
   const closeCitationForHiddenThread = useEffectEvent((current: TiptapEditor) => {
@@ -2777,7 +2789,7 @@ function ComposerPromptEditorTiptapInner(
           >
             <EditorContent
               editor={editor}
-              className="col-start-1 row-start-1"
+              className="peer col-start-1 row-start-1"
               onKeyDown={(event) => {
                 if (
                   event.key === "Control" ||
@@ -2798,7 +2810,7 @@ function ComposerPromptEditorTiptapInner(
               <div
                 dir="auto"
                 className={cn(
-                  "pointer-events-none relative col-start-1 row-start-1 select-none text-start leading-relaxed wrap-break-word text-placeholder",
+                  "pointer-events-none relative col-start-1 row-start-1 select-none text-start leading-relaxed wrap-break-word text-placeholder peer-has-data-live-dictation:invisible",
                   placeholderClassName,
                 )}
               >

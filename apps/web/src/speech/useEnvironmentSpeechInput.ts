@@ -132,8 +132,13 @@ type HookInput = {
   readonly offerSetup?: boolean | undefined;
   /** The editor shows a first-use model download beside its mic, so setup skips the dialog. */
   readonly inlineSetup?: boolean | undefined;
-  /** False for editors that do not show live text, sparing them its updates and the stream's partial text. */
+  /** False for editors that do not show live text from this hook, sparing them a render per update. */
   readonly readsActivity?: boolean | undefined;
+  /**
+   * True for an editor that draws live text itself, straight from `session`. Only models that
+   * stream natively send it any; the others would add a whole phrase at a time, late.
+   */
+  readonly drawsLiveText?: boolean | undefined;
   readonly allowDraftEdits?: boolean;
   /** True for editors that draw the microphone level from this hook; each level re-renders them. */
   readonly readsLevel?: boolean | undefined;
@@ -423,7 +428,9 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         clientSettings: getClientSettings(),
         cleanup: current.input.cleanup !== false,
         cleanupPrepared: current.cleanupPrepared,
-        partialText: current.input.readsActivity !== false,
+        partialText: current.input.drawsLiveText
+          ? ("native-streaming" as const)
+          : current.input.readsActivity !== false,
       };
     };
     // Once this editor shows another draft, its environment and cleanup must not see this one.
@@ -790,6 +797,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     state,
     preview: state.phase === "recording" || state.phase === "transcribing" ? preview : null,
     level,
+    session: owns ? session : null,
     recordingStartedAt: owns ? snapshot.recordingStartedAt : null,
     draftHadText: owns && snapshot.draftHadText,
     preparing: state.phase === "preparing",
