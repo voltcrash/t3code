@@ -10928,6 +10928,20 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   });
   const earlyWorktrees = new Map<string, ReturnType<typeof makeEarlyWorktree>>();
 
+  let worktreeAddReasonSupported: boolean | undefined;
+  const supportsWorktreeAddReason = (cwd: string) =>
+    worktreeAddReasonSupported !== undefined
+      ? Effect.succeed(worktreeAddReasonSupported)
+      : executeGit("GitVcsDriver.createWorktree.capabilities", cwd, ["worktree", "add", "-h"], {
+          allowNonZeroExit: true,
+        }).pipe(
+          Effect.map((help) => {
+            const supported = `${help.stdout}\n${help.stderr}`.includes("--reason");
+            worktreeAddReasonSupported = supported;
+            return supported;
+          }),
+        );
+
   const createWorktree = Effect.fn("createWorktree")(function* (
     input: VcsCreateWorktreeInput,
     options: GitVcsDriver.CreateWorktreeOptions | undefined,
@@ -10991,25 +11005,15 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const newRefName = input.newRefName;
     // Read sparse patterns before the branch exists so a missing pattern file leaves nothing behind.
     // Older Git still creates worktrees normally, but cannot prove ownership for cancellation.
-    const { rawWorktreePath, sparsePatterns, addHelp } = yield* Effect.all(
+    const { rawWorktreePath, sparsePatterns, supportsReason } = yield* Effect.all(
       {
         rawWorktreePath: resolveWorktreePath,
         sparsePatterns: readWorktreeSparsePatterns(input.cwd, input.refName),
-        addHelp: newRefName
-          ? executeGit(
-              "GitVcsDriver.createWorktree.capabilities",
-              input.cwd,
-              ["worktree", "add", "-h"],
-              { allowNonZeroExit: true },
-            )
-          : Effect.succeed(null),
+        supportsReason: newRefName ? supportsWorktreeAddReason(input.cwd) : Effect.succeed(false),
       },
       { concurrency: "unbounded" },
     );
-    const lockReason =
-      addHelp && `${addHelp.stdout}\n${addHelp.stderr}`.includes("--reason")
-        ? `t3-create-${yield* random.uuidV4()}`
-        : undefined;
+    const lockReason = supportsReason ? `t3-create-${yield* random.uuidV4()}` : undefined;
 
     const checkoutRef = newRefName ?? input.refName;
     const progress = options?.progress;
