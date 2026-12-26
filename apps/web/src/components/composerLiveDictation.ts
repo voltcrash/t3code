@@ -96,8 +96,11 @@ export function showLiveDictation(editor: Editor, session: VoiceInputSession): (
     const box = dom.getBoundingClientRect();
     // Follow the words down a full composer unless the person scrolled away from them.
     const follows = !placed || element.getBoundingClientRect().bottom <= box.bottom + 1;
-    if (placed?.doc === editor.state.doc) write(placed.doc);
-    else redraw();
+    // The model can take back all of its tentative words, leaving nothing to show.
+    if (placed?.doc !== editor.state.doc || !write(placed.doc)) {
+      placed = null;
+      redraw();
+    }
     if (follows) {
       const overflow = element.getBoundingClientRect().bottom - box.bottom;
       if (overflow > 0) dom.scrollTop += overflow;
