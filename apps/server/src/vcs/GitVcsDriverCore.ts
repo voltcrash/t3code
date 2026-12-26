@@ -11809,6 +11809,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       const remoteNames = (yield* listRemoteNames(input.cwd)).toSorted(
         (left, right) => right.length - left.length,
       );
+      if (remoteNames.length === 0) return null;
       // Upstream atoms read config even before the tracking ref has been fetched.
       // Match the exact local ref: for-each-ref also returns its descendants.
       const localBranch = yield* runGitStdout("GitVcsDriver.resolveWorktreeBaseRemote", input.cwd, [
