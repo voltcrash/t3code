@@ -694,7 +694,7 @@ export const ReadPullRequestResult = Schema.Struct({
         Schema.Array(
           Schema.Struct({
             id: Schema.String,
-            path: Schema.String,
+            path: Schema.NullOr(Schema.String),
             line: Schema.NullOr(Schema.Int),
             isResolved: Schema.Boolean,
             isOutdated: Schema.Boolean,

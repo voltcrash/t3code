@@ -16,8 +16,9 @@ import {
   type PullRequestRef,
   type PullRequestReviewCommentDraft,
   type PullRequestCheck,
-  type PullRequestReviewThread,
+  type PullRequestConversationThread,
   type PullRequestState,
+  pullRequestConversationThreads,
   PullRequestListCursors,
 } from "@t3tools/contracts/pullRequest";
 import {
@@ -188,13 +189,13 @@ function readComment(comment: PullRequestActivity["comments"][number], full: boo
 }
 
 function conversationPage(
-  activity: PullRequestActivity,
+  reviewThreads: ReadonlyArray<PullRequestConversationThread>,
+  comments: PullRequestActivity["comments"],
   start: { readonly threads: number | null; readonly comments: number | null },
   includeResolved: boolean,
 ) {
   // Offsets index the unfiltered lists, whose order resolving a thread does not change.
-  const { reviewThreads, comments } = activity;
-  const pageThreads: Array<PullRequestReviewThread> = [];
+  const pageThreads: Array<PullRequestConversationThread> = [];
   const pageComments: Array<ReturnType<typeof readComment>> = [];
   let size = 0;
   let thread = start.threads === null ? null : Math.min(start.threads, reviewThreads.length);
@@ -883,9 +884,9 @@ const make = Effect.gen(function* () {
   /** The thread's comments past its first page, when the host pages them. */
   const restOfThread = Effect.fn("PullRequestsToolkit.restOfThread")(function* (
     ref: PullRequestRef,
-    thread: PullRequestReviewThread,
+    thread: PullRequestConversationThread,
   ) {
-    const comments: Array<PullRequestReviewThread["comments"][number]> = [];
+    const comments: Array<PullRequestConversationThread["comments"][number]> = [];
     let cursor = thread.nextCommentsCursor;
     for (let page = 0; cursor !== undefined && page < THREAD_COMMENT_PAGES; page += 1) {
       const read = yield* pullRequests
@@ -1003,6 +1004,7 @@ const make = Effect.gen(function* () {
             continuation?.artifact ?? artifact,
           )
         : undefined;
+    const reviewThreads = pullRequestConversationThreads(activity);
     const wantsThreads = wants("threads");
     const wantsComments = wants("comments");
     const fullComment =
@@ -1019,7 +1021,8 @@ const make = Effect.gen(function* () {
         : wantsThreads || wantsComments
           ? Option.some(
               conversationPage(
-                activity,
+                reviewThreads,
+                activity.comments,
                 cursor !== undefined && "threads" in cursor
                   ? cursor
                   : { threads: wantsThreads ? 0 : null, comments: wantsComments ? 0 : null },
@@ -1049,7 +1052,7 @@ const make = Effect.gen(function* () {
       behindBy: detail.behindBy ?? null,
       autoMergeEnabled: detail.autoMergeEnabled ?? null,
       checks: checksSummary(detail.checks),
-      unresolvedThreads: activity.reviewThreads.filter((thread) => !thread.isResolved).length,
+      unresolvedThreads: reviewThreads.filter((thread) => !thread.isResolved).length,
       ...(activity.reviewThreadsTruncated === true ? { unresolvedThreadsTruncated: true } : {}),
       ...(wants("body") ? { body: detail.body } : {}),
       ...(wants("checks")
