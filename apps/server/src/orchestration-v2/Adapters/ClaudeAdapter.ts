@@ -5390,6 +5390,11 @@ function webSearchResultsFromClaudeOutput(
   output: ClaudeNativeToolOutput,
 ): ReadonlyArray<OrchestrationV2WebSearchResult> {
   const value = claudeNativeToolOutputValue(output);
+  if (output.type === "content_block" && Array.isArray(output.value)) {
+    return output.value.flatMap((block) =>
+      block.type === "web_search_result" ? [{ title: block.title, url: block.url }] : [],
+    );
+  }
   if (!isClaudeWebSearchOutput(value)) {
     return [];
   }
@@ -9520,7 +9525,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             toolInput: input.toolInput,
             output: input.output,
           });
-          const webSearchResults = webSearchResultsFromClaudeOutput(input.output);
+          const webSearchResults =
+            itemType === "web_search" ? webSearchResultsFromClaudeOutput(input.output) : [];
           const webFetchUrl = firstStringInputField(input.toolInput, ["url"])?.trim();
           const outputValue = claudeNativeToolOutputValue(input.output);
           const outputText =
