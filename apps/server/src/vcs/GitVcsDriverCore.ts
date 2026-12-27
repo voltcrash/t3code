@@ -7092,7 +7092,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         detail: "Current branch has no upstream configured. Push with upstream first.",
       });
     }
-    const remote = yield* readConfigValue(cwd, `branch.${refName}.remote`);
+    const remote =
+      statusFetches.size === 0 ? null : yield* readConfigValue(cwd, `branch.${refName}.remote`);
     // The upstream-only retry leaves other remote-tracking refs stale, so a claimed status
     // fetch must still run after it.
     let fetchedUpstreamOnly = false;
