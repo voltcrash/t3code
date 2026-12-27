@@ -10273,15 +10273,20 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       !remoteNamesInGitOrder.includes("origin")
         ? firstRemoteName
         : null;
+    const rows = refsResult.stdout.split("\n");
+    const defaultRemoteName = fallbackRemoteName ?? "origin";
+    const fallbackHead = `refs/remotes/${defaultRemoteName}/HEAD\t`;
     const defaultBranch =
       fallbackRemoteName === null
         ? originDefaultBranch
-        : yield* resolveDefaultBranchName(fetchCwd, fallbackRemoteName, gitDirArgs);
-    const defaultRemoteName = fallbackRemoteName ?? "origin";
+        : parseDefaultBranchFromRemoteHeadRef(
+            rows.find((row) => row.startsWith(fallbackHead))?.split("\t")[2] ?? "",
+            fallbackRemoteName,
+          );
     const localBranches: Array<{ readonly ref: VcsRef; readonly lastCommit: number }> = [];
     const remoteBranches: Array<{ readonly ref: VcsRef; readonly lastCommit: number }> = [];
 
-    for (const line of refsResult.stdout.split("\n")) {
+    for (const line of rows) {
       if (line.length === 0) continue;
       const [fullRefName, lastCommitRaw, symbolicTarget, upstreamRef] = line.split("\t");
       if (!fullRefName || symbolicTarget) continue;
