@@ -769,18 +769,19 @@ export const make = Effect.gen(function* () {
           const ignoredPaths = new Set(
             result.stdout
               .split("\0")
-              .filter((record) => record.startsWith(`!! ${statusPrefix}`))
-              .map((record) => record.slice(3 + statusPrefix.length)),
+              .filter((record) => record.startsWith("!! "))
+              .map((record) => record.slice(3)),
           );
-          // A matching folder must be the entry itself or one of its parents.
+          // Git can report only an ignored ancestor above the project folder.
           for (const gitPath of batch) {
-            let ignoredEntry = ignoredPaths.has(gitPath) || ignoredPaths.has(`${gitPath}/`);
+            const repoPath = statusPrefix + gitPath;
+            let ignoredEntry = ignoredPaths.has(repoPath) || ignoredPaths.has(`${repoPath}/`);
             for (
-              let slash = gitPath.indexOf("/");
+              let slash = repoPath.indexOf("/");
               !ignoredEntry && slash >= 0;
-              slash = gitPath.indexOf("/", slash + 1)
+              slash = repoPath.indexOf("/", slash + 1)
             ) {
-              ignoredEntry = ignoredPaths.has(gitPath.slice(0, slash + 1));
+              ignoredEntry = ignoredPaths.has(repoPath.slice(0, slash + 1));
             }
             if (ignoredEntry) {
               ignored.add(gitPrefix + gitPath);
