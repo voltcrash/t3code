@@ -11943,7 +11943,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
 
   const resolveRemoteTrackingCommit: GitVcsDriver.GitVcsDriver["Service"]["resolveRemoteTrackingCommit"] =
     Effect.fn("resolveRemoteTrackingCommit")(function* (input) {
-      const remoteNames = yield* listRemoteNames(input.cwd);
+      const remoteNames = input.refName.includes("/") ? yield* listRemoteNames(input.cwd) : [];
       const parsedRemoteRef = parseRemoteRefWithRemoteNames(
         input.refName,
         remoteNames.toSorted((left, right) => right.length - left.length),
