@@ -241,6 +241,13 @@ export function resolvePastedPath(previous: string, next: string): string {
     : previous.startsWith(next);
   if (isTyping) return next;
 
+  // Python's shlex.quote encloses an apostrophe in double quotes between single-quoted runs.
+  if (next.includes(`'"'"'`)) {
+    const pasted = next.startsWith(previous) ? next.slice(previous.length) : next;
+    const quoted = /^'((?:[^']|'"'"')+)'$/.exec(pasted.trim())?.[1];
+    if (quoted && isPastedFolderPath(quoted)) return quoted.replaceAll(`'"'"'`, "'");
+  }
+
   const match = QUOTED_PATH_AT_END.exec(next);
   // Text before the quote that wasn't in the box is a search, not a folder to paste after.
   if (match && previous.startsWith(next.slice(0, match.index).trimEnd())) {
