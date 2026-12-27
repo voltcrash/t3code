@@ -7,7 +7,7 @@ import {
   registerCustomTheme,
   resolveTheme,
 } from "@pierre/diffs";
-import type { FileDiffMetadata } from "@pierre/diffs/types";
+import type { ChangeContent, ContextContent, FileDiffMetadata, Hunk } from "@pierre/diffs/types";
 import type { ThemeSyntax } from "@t3tools/shared/themePalettes";
 import { type M, mSource, msg } from "gt-react";
 import { useSyncExternalStore } from "react";
@@ -156,42 +156,176 @@ interface RenderablePatchOptions {
 // Only what `git diff -w` ignores: Unicode spaces and the byte-order mark are real changes.
 export const GIT_IGNORED_WHITESPACE = /[ \t\r\n]/g;
 
+const stripIgnoredWhitespace = (line: string) => line.replace(GIT_IGNORED_WHITESPACE, "");
+
+function hasNoWhitespaceMatch(file: FileDiffMetadata, hunk: Hunk): boolean {
+  // Without context lines, checking change blocks would strip the same lines twice.
+  if (hunk.deletionLines === hunk.deletionCount && hunk.additionLines === hunk.additionCount) {
+    return false;
+  }
+  const deleted = new Set<string>();
+  let previousBlock: ContextContent | ChangeContent | undefined;
+  for (const block of hunk.hunkContent) {
+    if (
+      previousBlock?.type === "change" &&
+      block.type === "change" &&
+      previousBlock.deletions === 0 &&
+      block.additions === 0
+    ) {
+      return false;
+    }
+    previousBlock = block;
+    if (block.type !== "change") continue;
+    for (let i = 0; i < block.deletions; i += 1) {
+      deleted.add(stripIgnoredWhitespace(file.deletionLines[block.deletionLineIndex + i]!));
+    }
+  }
+  const added = new Set<string>();
+  for (const block of hunk.hunkContent) {
+    if (block.type !== "change") continue;
+    for (let i = 0; i < block.additions; i += 1) {
+      const stripped = stripIgnoredWhitespace(file.additionLines[block.additionLineIndex + i]!);
+      if (deleted.has(stripped)) return false;
+      added.add(stripped);
+    }
+  }
+  for (const block of hunk.hunkContent) {
+    if (block.type !== "context") continue;
+    for (let i = 0; i < block.lines; i += 1) {
+      const stripped = stripIgnoredWhitespace(file.deletionLines[block.deletionLineIndex + i]!);
+      if (deleted.has(stripped) || added.has(stripped)) return false;
+    }
+  }
+  return true;
+}
+
+function sameSharedLines(
+  oldLines: readonly string[],
+  oldShared: readonly number[],
+  newLines: readonly string[],
+  newShared: readonly number[],
+): boolean {
+  if (oldShared.length !== newShared.length) return false;
+  for (let i = 0; i < oldShared.length; i += 1) {
+    if (oldLines[oldShared[i]!] !== newLines[newShared[i]!]) return false;
+  }
+  return true;
+}
+
 // A diff costs lines times edits, so a rewritten file would freeze the app. A line that only one
 // side has never matches: leaving those lines out and putting them back gives the same rows.
-function diffStrippedText(oldText: string, newText: string) {
-  const oldLines = oldText.split("\n").slice(0, -1);
-  const newLines = newText.split("\n").slice(0, -1);
+function diffStrippedLines(
+  oldLines: readonly string[],
+  newLines: readonly string[],
+  deletionBase: number,
+  additionBase: number,
+) {
   const inOld = new Set(oldLines);
   const inNew = new Set(newLines);
-  const oldShared = [...oldLines.keys()].filter((index) => inNew.has(oldLines[index]!));
-  const newShared = [...newLines.keys()].filter((index) => inOld.has(newLines[index]!));
-  const shared = parseDiffFromFile(
-    { name: "a", contents: oldShared.map((index) => `${oldLines[index]}\n`).join("") },
-    { name: "b", contents: newShared.map((index) => `${newLines[index]}\n`).join("") },
-    { context: Infinity, preferredDiffLib: "@pierre/patches" },
-  ).hunks[0]?.hunkContent ?? [
-    { type: "context", lines: oldShared.length, additionLineIndex: 0, deletionLineIndex: 0 },
-  ];
-  let patch = `--- a\n+++ b\n@@ -1,${oldLines.length} +1,${newLines.length} @@\n`;
+  const oldShared: number[] = [];
+  for (let i = 0; i < oldLines.length; i += 1) {
+    if (inNew.has(oldLines[i]!)) oldShared.push(i);
+  }
+  const newShared: number[] = [];
+  for (let i = 0; i < newLines.length; i += 1) {
+    if (inOld.has(newLines[i]!)) newShared.push(i);
+  }
+
+  let shared: ReadonlyArray<ContextContent | ChangeContent>;
+  if (oldShared.length === 0 || newShared.length === 0) {
+    shared = [];
+  } else if (sameSharedLines(oldLines, oldShared, newLines, newShared)) {
+    shared = [
+      { type: "context", lines: oldShared.length, additionLineIndex: 0, deletionLineIndex: 0 },
+    ];
+  } else {
+    let oldContents = "";
+    for (const index of oldShared) oldContents += `${oldLines[index]}\n`;
+    let newContents = "";
+    for (const index of newShared) newContents += `${newLines[index]}\n`;
+    shared = parseDiffFromFile(
+      { name: "a", contents: oldContents },
+      { name: "b", contents: newContents },
+      { context: Infinity, preferredDiffLib: "@pierre/patches", disableLineMatching: true },
+    ).hunks[0]?.hunkContent ?? [
+      { type: "context", lines: oldShared.length, additionLineIndex: 0, deletionLineIndex: 0 },
+    ];
+  }
+
+  const hunkContent: Array<ContextContent | ChangeContent> = [];
   let oldIndex = 0;
   let newIndex = 0;
-  const addChanges = (oldEnd = oldLines.length, newEnd = newLines.length) => {
-    while (oldIndex < oldEnd) patch += `-${oldLines[oldIndex++]}\n`;
-    while (newIndex < newEnd) patch += `+${newLines[newIndex++]}\n`;
+  let additionLines = 0;
+  let deletionLines = 0;
+  let splitLineCount = 0;
+  let unifiedLineCount = 0;
+  const pushChanges = (oldEnd: number, newEnd: number) => {
+    const deletions = oldEnd - oldIndex;
+    const additions = newEnd - newIndex;
+    if (deletions === 0 && additions === 0) return;
+    // Pierre only realigns count-mismatched two-sided change blocks; leave context and balanced blocks out.
+    if (additions > 0 && deletions > 0 && additions !== deletions) {
+      let blockPatch = `--- a\n+++ b\n@@ -1,${deletions} +1,${additions} @@\n`;
+      for (let i = oldIndex; i < oldEnd; i += 1) blockPatch += `-${oldLines[i]}\n`;
+      for (let i = newIndex; i < newEnd; i += 1) blockPatch += `+${newLines[i]}\n`;
+      const aligned = processFile(blockPatch)?.hunks[0];
+      if (aligned) {
+        for (const content of aligned.hunkContent) {
+          hunkContent.push({
+            ...content,
+            additionLineIndex: additionBase + newIndex + content.additionLineIndex,
+            deletionLineIndex: deletionBase + oldIndex + content.deletionLineIndex,
+          });
+        }
+        additionLines += aligned.additionLines;
+        deletionLines += aligned.deletionLines;
+        splitLineCount += aligned.splitLineCount;
+        unifiedLineCount += aligned.unifiedLineCount;
+        oldIndex = oldEnd;
+        newIndex = newEnd;
+        return;
+      }
+    }
+    hunkContent.push({
+      type: "change",
+      additions,
+      deletions,
+      additionLineIndex: additionBase + newIndex,
+      deletionLineIndex: deletionBase + oldIndex,
+    });
+    additionLines += additions;
+    deletionLines += deletions;
+    splitLineCount += Math.max(additions, deletions);
+    unifiedLineCount += additions + deletions;
+    oldIndex = oldEnd;
+    newIndex = newEnd;
   };
   for (const block of shared) {
     if (block.type === "change") continue;
     for (let line = 0; line < block.lines; line += 1) {
-      addChanges(
-        oldShared[block.deletionLineIndex + line],
-        newShared[block.additionLineIndex + line],
+      pushChanges(
+        oldShared[block.deletionLineIndex + line]!,
+        newShared[block.additionLineIndex + line]!,
       );
-      patch += ` ${oldLines[oldIndex++]}\n`;
+      const previous = hunkContent.at(-1);
+      if (previous?.type === "context") {
+        previous.lines += 1;
+      } else {
+        hunkContent.push({
+          type: "context",
+          lines: 1,
+          additionLineIndex: additionBase + newIndex,
+          deletionLineIndex: deletionBase + oldIndex,
+        });
+      }
+      oldIndex += 1;
       newIndex += 1;
+      splitLineCount += 1;
+      unifiedLineCount += 1;
     }
   }
-  addChanges();
-  return processFile(patch)?.hunks[0];
+  pushChanges(oldLines.length, newLines.length);
+  return { additionLines, deletionLines, hunkContent, splitLineCount, unifiedLineCount };
 }
 
 function hideWhitespaceChanges(file: FileDiffMetadata): FileDiffMetadata {
@@ -199,33 +333,33 @@ function hideWhitespaceChanges(file: FileDiffMetadata): FileDiffMetadata {
   let unifiedDelta = 0;
   const hunks = file.hunks.map((hunk) => {
     // Re-diffing a one-sided hunk hides nothing but can move changed lines onto repeated context.
-    if (hunk.additionLines === 0 || hunk.deletionLines === 0) {
+    if (hunk.additionLines === 0 || hunk.deletionLines === 0 || hasNoWhitespaceMatch(file, hunk)) {
       return {
         ...hunk,
         splitLineStart: hunk.splitLineStart + splitDelta,
         unifiedLineStart: hunk.unifiedLineStart + unifiedDelta,
       };
     }
-    const oldContents = file.deletionLines
-      .slice(hunk.deletionLineIndex, hunk.deletionLineIndex + hunk.deletionCount)
-      .map((line) => `${line.replace(GIT_IGNORED_WHITESPACE, "")}\n`)
-      .join("");
-    const newContents = file.additionLines
-      .slice(hunk.additionLineIndex, hunk.additionLineIndex + hunk.additionCount)
-      .map((line) => `${line.replace(GIT_IGNORED_WHITESPACE, "")}\n`)
-      .join("");
-    const filtered =
-      oldContents === newContents ? undefined : diffStrippedText(oldContents, newContents);
+    const oldLines = new Array<string>(hunk.deletionCount);
+    const newLines = new Array<string>(hunk.additionCount);
+    let allEqual = hunk.deletionCount === hunk.additionCount;
+    for (let i = 0; i < hunk.deletionCount; i += 1) {
+      oldLines[i] = stripIgnoredWhitespace(file.deletionLines[hunk.deletionLineIndex + i]!);
+    }
+    for (let i = 0; i < hunk.additionCount; i += 1) {
+      const stripped = stripIgnoredWhitespace(file.additionLines[hunk.additionLineIndex + i]!);
+      newLines[i] = stripped;
+      if (allEqual && oldLines[i] !== stripped) allEqual = false;
+    }
+    const filtered = allEqual
+      ? undefined
+      : diffStrippedLines(oldLines, newLines, hunk.deletionLineIndex, hunk.additionLineIndex);
     const next = {
       ...hunk,
       additionLines: filtered?.additionLines ?? 0,
       deletionLines: filtered?.deletionLines ?? 0,
       hunkContent: filtered
-        ? filtered.hunkContent.map((content) => ({
-            ...content,
-            additionLineIndex: content.additionLineIndex + hunk.additionLineIndex,
-            deletionLineIndex: content.deletionLineIndex + hunk.deletionLineIndex,
-          }))
+        ? filtered.hunkContent
         : [
             {
               type: "context" as const,
