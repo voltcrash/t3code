@@ -139,6 +139,8 @@ const EXTENSIONLESS_FILE_NAMES: ReadonlySet<string> = new Set([
   "Makefile",
   "makefile",
   "GNUmakefile",
+  "gradlew",
+  "mvnw",
   "Dockerfile",
   "Containerfile",
   "Justfile",
