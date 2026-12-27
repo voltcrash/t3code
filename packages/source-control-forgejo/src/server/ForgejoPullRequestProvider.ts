@@ -623,6 +623,7 @@ export const make = Effect.gen(function* () {
         );
         const allInline = reviewComments.flat();
         const inline = allInline.slice(0, 500);
+        const reviewThreadsTruncated = reviews.truncated || allInline.length > inline.length;
         const entries = [
           ...comments.items.map((comment) => ({
             comment: forgejoComment(comment),
@@ -662,8 +663,8 @@ export const make = Effect.gen(function* () {
         return {
           comments: timeline,
           commentCount: timeline.length,
-          commentsTruncated:
-            comments.truncated || reviews.truncated || allInline.length > inline.length,
+          commentsTruncated: comments.truncated || reviewThreadsTruncated,
+          ...(reviewThreadsTruncated && { reviewThreadsTruncated }),
           // Forgejo groups a review's comments by side and last line, and resolves only the first.
           reviewThreads: reviewComments.flatMap((review) =>
             Object.values(
