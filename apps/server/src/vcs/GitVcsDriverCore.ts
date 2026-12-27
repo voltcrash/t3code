@@ -6735,12 +6735,15 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       let goneUpstream: { remoteName: string; branchName: string } | null = null;
       let goneBaseUpstream: { remoteName: string; branchName: string; upstreamRef: string } | null =
         null;
-      const mergeRef = yield* readConfigValue(cwd, `branch.${branch}.merge`);
+      const configuredRemoteName = yield* readConfigValue(cwd, `branch.${branch}.remote`);
+      const mergeRef =
+        configuredRemoteName && configuredRemoteName !== "."
+          ? yield* readConfigValue(cwd, `branch.${branch}.merge`)
+          : null;
       const mergeBranch = mergeRef?.startsWith("refs/heads/")
         ? mergeRef.slice("refs/heads/".length)
         : null;
-      const configuredRemoteName = yield* readConfigValue(cwd, `branch.${branch}.remote`);
-      if (mergeBranch && configuredRemoteName && configuredRemoteName !== ".") {
+      if (mergeBranch && configuredRemoteName) {
         if (isAliasOfUpstreamHead(branch, mergeBranch, `${configuredRemoteName}/${mergeBranch}`)) {
           goneUpstream = { remoteName: configuredRemoteName, branchName: mergeBranch };
         } else {
