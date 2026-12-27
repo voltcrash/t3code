@@ -3857,9 +3857,6 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       },
     ).pipe(Effect.map((result) => result.exitCode === 0));
 
-  const originRemoteExists = (cwd: string): Effect.Effect<boolean, GitCommandError> =>
-    remoteExists({ cwd, remoteName: "origin" });
-
   const listRemoteNames = (
     cwd: string,
     gitDirArgs: ReadonlyArray<string> = [],
@@ -3885,14 +3882,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   // Local-only repositories are normal and status polls them, so the span succeeds with null.
   // Callers that need a remote fail in their own span.
   const findPrimaryRemoteName = Effect.fn("resolvePrimaryRemoteName")(function* (cwd: string) {
-    if (!(yield* hasAnyRemote(cwd))) {
-      return null;
-    }
-    if (yield* originRemoteExists(cwd)) {
-      return "origin";
-    }
-    const [firstRemote] = yield* listRemoteNames(cwd);
-    return firstRemote ?? null;
+    const remotes = yield* listRemoteNames(cwd);
+    return remotes.includes("origin") ? "origin" : (remotes[0] ?? null);
   });
 
   const resolvePrimaryDefaultBranchName = Effect.fn("GitVcsDriver.resolvePrimaryDefaultBranchName")(
