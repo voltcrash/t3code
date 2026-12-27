@@ -1314,14 +1314,76 @@ const leadingHeadingPattern = /^\s*\*\*([^*\r\n]+)\*\*[ \t]*\r?(?:\n|$)/;
 const headingLinePattern = /^ {0,3}\*\*([^*\r\n]+)\*\*[ \t]*\r?$/;
 const fenceLinePattern = /^( {0,3}(?:(?:[-+*]|\d{1,9}[.)])[ \t]{1,4})+)? {0,3}(`{3,}|~{3,})/;
 
+type ThoughtHeadingCheckpoint = {
+  readonly prefix: string;
+  readonly heading: string;
+  readonly fence: { readonly marker: string; readonly indent: number } | undefined;
+};
+const MAX_THOUGHT_HEADING_STREAMS = 8;
+const MAX_THOUGHT_HEADING_PREFIX_CHARS = 512_000;
+const MIN_THOUGHT_HEADING_CACHE_CHARS = 256;
+const thoughtHeadingCheckpoints: Array<ThoughtHeadingCheckpoint> = [];
+let cachedThoughtHeadingChars = 0;
+
+function findThoughtHeadingCheckpoint(markdown: string): number {
+  let bestIndex = -1;
+  let bestLength = 0;
+  for (let index = thoughtHeadingCheckpoints.length - 1; index >= 0; index -= 1) {
+    const { prefix } = thoughtHeadingCheckpoints[index]!;
+    if (
+      prefix.length > bestLength &&
+      markdown.length >= prefix.length &&
+      markdown.charCodeAt(0) === prefix.charCodeAt(0) &&
+      markdown.charCodeAt(prefix.length - 1) === prefix.charCodeAt(prefix.length - 1) &&
+      // Slice + strict equality uses V8's SIMD memcmp and avoids startsWith's scalar scan.
+      markdown.slice(0, prefix.length) === prefix
+    ) {
+      bestIndex = index;
+      bestLength = prefix.length;
+    }
+  }
+  return bestIndex;
+}
+
+function saveThoughtHeadingCheckpoint(replacedIndex: number, next: ThoughtHeadingCheckpoint): void {
+  if (next.prefix.length > MAX_THOUGHT_HEADING_PREFIX_CHARS) return;
+  if (replacedIndex !== -1) {
+    cachedThoughtHeadingChars -= thoughtHeadingCheckpoints.splice(replacedIndex, 1)[0]!.prefix
+      .length;
+  }
+  while (
+    thoughtHeadingCheckpoints.length >= MAX_THOUGHT_HEADING_STREAMS ||
+    cachedThoughtHeadingChars + next.prefix.length > MAX_THOUGHT_HEADING_PREFIX_CHARS
+  ) {
+    cachedThoughtHeadingChars -= thoughtHeadingCheckpoints.shift()!.prefix.length;
+  }
+  thoughtHeadingCheckpoints.push(next);
+  cachedThoughtHeadingChars += next.prefix.length;
+}
+
 // Some providers concatenate every `**Heading**` section of a thought into one reasoning item;
 // track the newest completed heading outside fenced code blocks.
 function latestThoughtHeading(markdown: string): string | undefined {
-  let heading = leadingHeadingPattern.exec(markdown)?.[1];
-  if (heading === undefined) return undefined;
-  let fence: { marker: string; indent: number } | undefined;
+  const matchIndex =
+    markdown.length >= MIN_THOUGHT_HEADING_CACHE_CHARS
+      ? findThoughtHeadingCheckpoint(markdown)
+      : -1;
+  const matched = matchIndex === -1 ? undefined : thoughtHeadingCheckpoints[matchIndex];
+  let heading: string;
+  let fence: ThoughtHeadingCheckpoint["fence"];
   let lineStart = 0;
-  let lineEnd = markdown.indexOf("\n");
+  let canCache = true;
+  if (matched !== undefined) {
+    heading = matched.heading;
+    fence = matched.fence;
+    lineStart = matched.prefix.length;
+  } else {
+    const leading = leadingHeadingPattern.exec(markdown);
+    if (leading === null) return undefined;
+    heading = leading[1]!;
+    canCache = leading[0].endsWith("\n");
+  }
+  let lineEnd = markdown.indexOf("\n", lineStart);
   // Skip the final unterminated line: it may still be streaming (`**Note:**` before ` more text`).
   while (lineEnd !== -1) {
     const line = markdown.slice(lineStart, lineEnd);
@@ -1343,6 +1405,17 @@ function latestThoughtHeading(markdown: string): string | undefined {
     }
     lineStart = lineEnd + 1;
     lineEnd = markdown.indexOf("\n", lineStart);
+  }
+  if (
+    canCache &&
+    lineStart >= MIN_THOUGHT_HEADING_CACHE_CHARS &&
+    lineStart > (matched?.prefix.length ?? 0)
+  ) {
+    saveThoughtHeadingCheckpoint(matchIndex, {
+      prefix: markdown.slice(0, lineStart),
+      heading,
+      fence,
+    });
   }
   return heading;
 }
