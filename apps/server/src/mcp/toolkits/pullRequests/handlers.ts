@@ -956,8 +956,14 @@ const make = Effect.gen(function* () {
       truncated: diff.truncated,
       nextCursor: diff.nextCursor === null ? null : readCursors.encode({ diff: diff.nextCursor }),
     };
-    const inline = { patch: diff.patch, ...page };
-    if (diff.patch.length <= INLINE_PATCH_MAX_CHARS) return inline;
+    const inline = () => ({
+      patch: diff.patch,
+      ...page,
+      ...(diff.omittedFileStats?.length && {
+        files: patchFiles(diff.patch, diff.omittedFileStats),
+      }),
+    });
+    if (diff.patch.length <= INLINE_PATCH_MAX_CHARS) return inline();
     const name = patchFileName({ repository: ref.repository, number: ref.number, headSha, cursor });
     return yield* savePatch(attachmentsDir, name, diff.patch).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -968,7 +974,9 @@ const make = Effect.gen(function* () {
         ...page,
       })),
       Effect.catch((cause) =>
-        Effect.logWarning("failed to save a pull request patch", { cause }).pipe(Effect.as(inline)),
+        Effect.logWarning("failed to save a pull request patch", { cause }).pipe(
+          Effect.as(inline()),
+        ),
       ),
     );
   });
