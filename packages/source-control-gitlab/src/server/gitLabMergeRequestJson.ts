@@ -1523,13 +1523,17 @@ type GitLabAward = typeof RawAwardSchema.Type;
 /** A page of REST `award_emoji`; a row that cannot be read is skipped. */
 export function decodeAwardListJson(
   raw: string,
-): Result.Result<ReadonlyArray<GitLabAward>, DecodeFailure> {
-  return Result.map(decodeUnknownList(raw), (rows) =>
-    rows.flatMap((entry) => {
+): Result.Result<
+  { readonly events: ReadonlyArray<GitLabAward>; readonly rawCount: number },
+  DecodeFailure
+> {
+  return Result.map(decodeUnknownList(raw), (rows) => ({
+    rawCount: rows.length,
+    events: rows.flatMap((entry) => {
       const award = decodeAward(entry);
       return Exit.isSuccess(award) ? [award.value] : [];
     }),
-  );
+  }));
 }
 
 export function awardReactions(

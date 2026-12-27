@@ -396,13 +396,15 @@ export const make: Effect.Effect<IssueTrackerApi, never, GitLabCli.GitLabCli> = 
       return events;
     });
 
-    const pagedEvents = Effect.fn("GitLabIssueTracker.pagedEvents")(function* (input: {
+    const pagedActivity = Effect.fn("GitLabIssueTracker.pagedActivity")(function* <A>(input: {
       readonly cwd: string;
       readonly host: string;
       readonly path: string;
-      readonly decode: typeof decodeStateEventsJson;
+      readonly decode: (
+        raw: string,
+      ) => Result.Result<{ readonly events: ReadonlyArray<A>; readonly rawCount: number }, unknown>;
     }) {
-      const events: IssueEvent[] = [];
+      const events: A[] = [];
       let page = 1;
       for (let count = 0; count < MAX_ACTIVITY_PAGES; count++) {
         const result = yield* read({
@@ -600,13 +602,13 @@ export const make: Effect.Effect<IssueTrackerApi, never, GitLabCli.GitLabCli> = 
                   operation: "getIssue",
                 }),
                 activity({ cwd: input.cwd, host: input.host, path }),
-                pagedEvents({
+                pagedActivity({
                   cwd: input.cwd,
                   host: input.host,
                   path: `${path}/resource_label_events`,
                   decode: decodeLabelEventsJson,
                 }),
-                pagedEvents({
+                pagedActivity({
                   cwd: input.cwd,
                   host: input.host,
                   path: `${path}/resource_state_events`,
@@ -626,11 +628,10 @@ export const make: Effect.Effect<IssueTrackerApi, never, GitLabCli.GitLabCli> = 
                   number,
                   operation: "getIssue",
                 }),
-                read({
+                pagedActivity({
                   cwd: input.cwd,
                   host: input.host,
-                  operation: "getIssue",
-                  path: paged(`${path}/award_emoji`, 1),
+                  path: `${path}/award_emoji`,
                   decode: decodeAwardListJson,
                 }),
               ],
