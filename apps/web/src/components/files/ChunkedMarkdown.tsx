@@ -61,6 +61,11 @@ export function renderedMarkdownText(tree: Root, base: MarkdownLinkBase): string
     if (node.type !== "element" && node.type !== "root") return;
     const tag = node.type === "element" ? node.tagName : "";
     if (tag === "svg") return;
+    const math = node.type === "element" ? node.properties.dataThreadFindMath : undefined;
+    if (typeof math === "string") {
+      text += math.replaceAll("\u001e", "\0");
+      return;
+    }
     // Text only screen readers get, such as the footnotes heading, is not shown, so find skips it.
     const className = node.type === "element" ? node.properties.className : undefined;
     if (Array.isArray(className) && className.includes("sr-only")) {
@@ -270,10 +275,10 @@ export function ChunkedMarkdown(props: {
     const piece = pieces[row];
     if (!piece) return "";
     if (piece.plainText !== undefined) return piece.plainText;
-    let shown = findTextByTree.get(piece.tree);
+    let shown = findTextByTree.get(piece.findTree);
     if (shown === undefined) {
-      shown = renderedMarkdownText(piece.tree, linkBase);
-      findTextByTree.set(piece.tree, shown);
+      shown = renderedMarkdownText(piece.findTree, linkBase);
+      findTextByTree.set(piece.findTree, shown);
     }
     return shown;
   };
