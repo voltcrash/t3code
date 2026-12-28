@@ -266,10 +266,11 @@ export function PullRequestMarkdownTextarea({
               const plain = !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
               if ((event.key === "ArrowDown" || event.key === "ArrowUp") && plain) {
                 const step = event.key === "ArrowDown" ? 1 : -1;
-                setHighlight({
-                  query: trigger.query,
-                  index: (activeIndex + step + candidates.length) % candidates.length,
-                });
+                const index = (activeIndex + step + candidates.length) % candidates.length;
+                setHighlight({ query: trigger.query, index });
+                event.currentTarget.ownerDocument
+                  .getElementById(optionId(candidates[index]!.token))
+                  ?.scrollIntoView({ block: "nearest" });
                 return true;
               }
               if ((event.key === "Enter" || event.key === "Tab") && plain && active) {
