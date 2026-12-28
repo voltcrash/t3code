@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import * as CliError from "effect/cli/CliError";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as GlobalFlag from "effect/cli/GlobalFlag";
@@ -38,6 +39,7 @@ export class CliUninstallError extends Schema.TaggedError<CliUninstallError>()(
     return this.reason;
   }
 }
+const isCliUninstallError = Schema.is(CliUninstallError);
 
 export interface UninstallPlan {
   readonly service: boolean;
@@ -244,6 +246,11 @@ export const uninstallCommand = Command.make("uninstall", {
       const config = yield* resolveCliAuthConfig(flags, logLevel, { prepareDirectories: false });
       return yield* runUninstall({ baseDir: config.baseDir, assumeYes: flags.yes }).pipe(
         Effect.provide(CliService.layer(config)),
+        Effect.catchIf(
+          (error) => isCliUninstallError(error) && error.cause === undefined,
+          (error) =>
+            Effect.fail(new CliError.UserError({ cause: error, userMessage: error.message })),
+        ),
       );
     }),
   ),
