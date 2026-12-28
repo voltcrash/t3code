@@ -1126,10 +1126,17 @@ const make = Effect.gen(function* () {
       (entry) => {
         const file = path.join(cwd, entry.file);
         return fs.readLink(file).pipe(
-          Effect.map((target) => ({ ...entry, type: "SymbolicLink", target })),
+          Effect.map((target) => ({ ...entry, type: "SymbolicLink" as const, target })),
           Effect.catchIf(
             (error) => errorCode(error) === "EINVAL",
-            () => fs.stat(file).pipe(Effect.map((info) => ({ ...entry, type: info.type }))),
+            () =>
+              fs.stat(file).pipe(
+                Effect.map((info) => ({
+                  ...entry,
+                  type: info.type,
+                  executable: (info.mode & 0o100) !== 0,
+                })),
+              ),
           ),
           Effect.catchIf(
             (error) => errorCode(error) === "ENOENT" || errorCode(error) === "ENOTDIR",
@@ -1142,16 +1149,29 @@ const make = Effect.gen(function* () {
     const files: Array<{ readonly id: string; readonly file: string }> = [];
     // Without core.symlinks a tracked link is a regular file holding its target, compared unfiltered.
     const linkFiles: typeof files = [];
+    let changedMode: string | undefined;
     for (const entry of onDisk) {
       if (entry === null) continue;
-      if (entry.type === "File") (entry.mode === "120000" ? linkFiles : files).push(entry);
-      else if (!("target" in entry) || entry.mode !== "120000") return reason(entry.file);
+      if (entry.type === "File") {
+        if (entry.mode === "120000") linkFiles.push(entry);
+        else {
+          if (entry.executable !== (entry.mode === "100755")) changedMode ??= entry.file;
+          files.push(entry);
+        }
+      } else if (!("target" in entry) || entry.mode !== "120000") return reason(entry.file);
       // Hashing a link's path would hash the file it points to.
       else if (
         (yield* inspect(["hash-object", "--stdin"], entry.target)).stdout.trim() !== entry.id
       )
         return reason(entry.file);
     }
+    // Blob IDs omit the executable bit and cannot distinguish a link from its target text.
+    const tracks = (key: string) =>
+      inspect(["config", "--bool", "--default", "true", key]).pipe(
+        Effect.map((result) => result.stdout.trim() === "true"),
+      );
+    if (changedMode !== undefined && (yield* tracks("core.filemode"))) return reason(changedMode);
+    if (linkFiles[0] && (yield* tracks("core.symlinks"))) return reason(linkFiles[0].file);
     const hashPaths = (entries: ReadonlyArray<{ readonly file: string }>, flags: string[]) =>
       entries.length === 0
         ? Effect.succeed([])
