@@ -11340,6 +11340,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             (toolNonExecutionKind === "user-rejected" &&
               input.context !== null &&
               (yield* Ref.get(interruptedTurns)).has(input.context.providerTurnId));
+          const commandInterrupted =
+            toolCall.classification.itemType === "command_execution" &&
+            input.output.type === "structured_tool_use_result" &&
+            field(input.output.value, "interrupted") === true;
           yield* stopTaskOutputTail(toolCall.nativeItemId);
           yield* emitToolCallArtifacts(
             buildToolCallArtifacts({
@@ -11357,11 +11361,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               status:
                 toolNonExecutionKind === "cancelled" || toolNonExecutionKind === "interrupted"
                   ? toolNonExecutionKind
-                  : isClaudeToolResultError(input.toolResult)
-                    ? stopped
-                      ? "interrupted"
-                      : "failed"
-                    : "completed",
+                  : commandInterrupted
+                    ? "interrupted"
+                    : isClaudeToolResultError(input.toolResult)
+                      ? stopped
+                        ? "interrupted"
+                        : "failed"
+                      : "completed",
               ...(toolNonExecutionKind === undefined ? {} : { toolNonExecutionKind }),
               startedAt: toolCall.startedAt,
               updatedAt: input.completedAt,
