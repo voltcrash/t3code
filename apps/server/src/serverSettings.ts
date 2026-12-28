@@ -1933,7 +1933,7 @@ const make = Effect.gen(function* () {
     const revalidateAndEmitSafely = revalidateAndEmit.pipe(Effect.ignoreCause({ log: true }));
 
     // Watch symlink targets' directories for rewrites; re-resolve link changes to follow repointing.
-    const watchLinkTarget = Effect.gen(function* () {
+    const resolveLinkTarget = Effect.gen(function* () {
       const linkTargetPath = yield* resolveSymlinkTarget(settingsPath).pipe(
         Effect.provideService(FileSystem.FileSystem, fs),
         Effect.provideService(Path.Path, pathService),
@@ -1941,9 +1941,6 @@ const make = Effect.gen(function* () {
       if (linkTargetPath === pathService.resolve(settingsPath)) {
         return Option.none<string>();
       }
-      yield* fs
-        .makeDirectory(pathService.dirname(linkTargetPath), { recursive: true })
-        .pipe(Effect.ignore({ log: true }));
       return Option.some(linkTargetPath);
     }).pipe(Effect.orElseSucceed(() => Option.none<string>()));
 
@@ -1959,15 +1956,33 @@ const make = Effect.gen(function* () {
       );
       // Buffer settings path changes while resolving the first target.
       const linkTargetEvents = Stream.fromEffect(
-        Deferred.await(settingsReady).pipe(Effect.andThen(watchLinkTarget)),
+        Deferred.await(settingsReady).pipe(Effect.andThen(resolveLinkTarget)),
       ).pipe(
-        Stream.concat(resolveEvents.pipe(Stream.mapEffect(() => watchLinkTarget))),
+        Stream.concat(resolveEvents.pipe(Stream.mapEffect(() => resolveLinkTarget))),
+        // A dotfiles profile can switch an intermediate link outside both watched directories.
+        Stream.switchMap((target) =>
+          Option.isNone(target)
+            ? Stream.make(target)
+            : Stream.make(target).pipe(
+                Stream.concat(
+                  Stream.tick("1 second").pipe(Stream.mapEffect(() => resolveLinkTarget)),
+                ),
+              ),
+        ),
         Stream.changes,
         Stream.switchMap(
           Option.match({
             onNone: () =>
               Stream.fromEffect(Deferred.succeed(linkTargetReady, undefined)).pipe(Stream.drain),
-            onSome: (linkTargetPath) => watchLinkTargetChanges(linkTargetPath, linkTargetReady),
+            onSome: (linkTargetPath) =>
+              Stream.unwrap(
+                fs
+                  .makeDirectory(pathService.dirname(linkTargetPath), { recursive: true })
+                  .pipe(
+                    Effect.ignore({ log: true }),
+                    Effect.as(watchLinkTargetChanges(linkTargetPath, linkTargetReady)),
+                  ),
+              ),
           }),
         ),
       );
