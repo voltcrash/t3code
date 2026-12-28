@@ -422,12 +422,22 @@ function nextRunAt(
  * otherwise hand out the slot that just fired again.
  */
 function nextRunAfterRun(
-  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt">,
+  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt" | "nextRunAt">,
   now: DateTime.Zoned,
   intervalDueAt?: string | null,
 ): string | null {
   const startedAt = task.lastRunAt === null ? Option.none() : DateTime.make(task.lastRunAt);
   if (Option.isNone(startedAt)) return nextRunAt(task, now, intervalDueAt);
+  // A launch can cross a fixed time saved by an edit or already pending at Run now.
+  // Leave that occurrence for the next poll, provided it is still inside its grace period.
+  const slot = task.enabled ? currentFixedTimeSlot(task.schedule, now) : null;
+  if (
+    slot !== null &&
+    DateTime.toEpochMillis(slot) > DateTime.toEpochMillis(startedAt.value) &&
+    iso(slot) === task.nextRunAt
+  ) {
+    return task.nextRunAt;
+  }
   return nextRunAt(
     task,
     task.schedule.type === "once"
