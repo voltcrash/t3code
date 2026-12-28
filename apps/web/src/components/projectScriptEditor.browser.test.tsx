@@ -183,6 +183,10 @@ describe("project action editor removed elsewhere", () => {
     });
     await show([build("bun run build")]);
     await expect.element(page.getByRole("dialog")).toBeVisible();
+    await page.getByLabelText("Name").fill("Build site");
+    await show([build("bun run build:dev")]);
+    await expect.element(page.getByLabelText("Name")).toHaveValue("Build site");
+    await expect.element(page.getByLabelText("Command")).toHaveValue("bun run build:dev");
     // Another window deletes the action, then adds a new one with the same name.
     await show([]);
     await show([build("bun run build:prod")]);

@@ -322,8 +322,32 @@ function ProjectScriptEditorForm({
   // Another window can delete the action and add one with the same name, so the same id. Once
   // gone it stays gone, so Save never overwrites the replacement.
   const [removed, setRemoved] = useState(false);
-  if (!removed && isEditing && !scripts.some((script) => script.id === request.scriptId)) {
-    setRemoved(true);
+  const script = scripts.find((entry) => entry.id === request.scriptId);
+  const [previous, setPrevious] = useState(script);
+  if (!removed && isEditing && !script) setRemoved(true);
+  if (!removed && script && previous && script !== previous) {
+    setPrevious(script);
+    // Follow other editors only for fields still showing the last saved value.
+    // Setup and preview each have a dependent checkbox.
+    if (name === previous.name) setName(script.name);
+    if (command === previous.command) setCommand(script.command);
+    if (icon === previous.icon) setIcon(script.icon);
+    if (runOnSettle === !!previous.runOnSettle) setRunOnSettle(!!script.runOnSettle);
+    if (stopOnSettle === !!previous.stopOnSettle) setStopOnSettle(!!script.stopOnSettle);
+    if (
+      runOnWorktreeCreate === previous.runOnWorktreeCreate &&
+      waitForSetup === (previous.runOnWorktreeCreate && previous.async === false)
+    ) {
+      setRunOnWorktreeCreate(script.runOnWorktreeCreate);
+      setWaitForSetup(script.runOnWorktreeCreate && script.async === false);
+    }
+    if (
+      previewUrl === (previous.previewUrl ?? "") &&
+      autoOpenPreview === !!previous.autoOpenPreview
+    ) {
+      setPreviewUrl(script.previewUrl ?? "");
+      setAutoOpenPreview(!!script.autoOpenPreview);
+    }
   }
 
   const close = () => {
@@ -635,7 +659,7 @@ function ProjectScriptEditorForm({
             variant="destructive-outline"
             className="mr-auto"
             disabled={isSaving || !canEditActions}
-            onClick={() => onRequestDelete(request.initial.name)}
+            onClick={() => onRequestDelete(script?.name ?? request.initial.name)}
           >
             <T context="verb, delete the action">Delete</T>
           </Button>
