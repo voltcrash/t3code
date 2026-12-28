@@ -57,6 +57,16 @@ describe("custom model editor", () => {
     });
 
     const reopened = draftFromDefinition(definition);
+    const renamed = { ...definition, name: "Reviewer" };
+    const withoutOptions = { ...definition, capabilities: null };
+    const mode = { kind: "edit", entry: definition } as const;
+    const combined = { ...renamed, capabilities: null };
+    expect(
+      settleCustomModel(mode, draftFromDefinition(renamed), [], [withoutOptions], null, mSource),
+    ).toMatchObject({ kind: "write", sent: combined });
+    expect(
+      settleCustomModel(mode, draftFromDefinition(withoutOptions), [], [renamed], null, mSource),
+    ).toMatchObject({ kind: "write", sent: combined });
     expect(reopened.name).toBe("My Model");
     expect(reopened.descriptors.map((descriptor) => descriptor.id)).toEqual([
       "reasoningEffort",

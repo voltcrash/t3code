@@ -11,6 +11,7 @@ import {
   type EditorChoice,
   type EditorDescriptor,
   emptyEditorChoice,
+  mergeCustomModelEdit,
   optionPresets,
   optionSources,
   unusedOptionPresets,
@@ -56,6 +57,7 @@ export function CustomModelEditor({
 }: CustomModelEditorProps) {
   const gt = useGT();
   const m = useMessages();
+  const [opened] = useState(entry);
   const [draft, setDraft] = useState<CustomModelDraft>(() => draftFromDefinition(entry));
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -100,7 +102,7 @@ export function CustomModelEditor({
       return;
     }
     setIsSaving(true);
-    await onSave(definitionFromDraft(draft));
+    await onSave(mergeCustomModelEdit(opened, definitionFromDraft(draft), entry));
     setIsSaving(false);
   };
 

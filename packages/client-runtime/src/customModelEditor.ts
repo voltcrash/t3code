@@ -467,6 +467,23 @@ export function customModelSlugProblem(
 const savedForm = (model: CustomModelDefinition) =>
   JSON.stringify(readCustomModelEntries([toCustomModelSetting(model)]));
 
+/** A name and the list of options can be edited independently on different clients. */
+export function mergeCustomModelEdit(
+  opened: CustomModelDefinition,
+  edited: CustomModelDefinition,
+  current: CustomModelDefinition,
+): CustomModelDefinition {
+  if (opened === current) return edited;
+  return {
+    slug: edited.slug,
+    name: edited.name === opened.name ? current.name : edited.name,
+    capabilities:
+      savedForm({ ...edited, name: opened.name }) === savedForm(opened)
+        ? current.capabilities
+        : edited.capabilities,
+  };
+}
+
 export type CustomModelMode =
   | { readonly kind: "add" }
   | { readonly kind: "edit"; readonly entry: CustomModelDefinition };
@@ -530,10 +547,12 @@ export function settleCustomModel(
   resolve: M,
 ): SettledCustomModel {
   const slug = draft.slug.trim();
-  const definition = definitionFromDraft({ ...draft, slug });
+  const edited = definitionFromDraft({ ...draft, slug });
   const stored = customModels.find((entry) => entry.slug === slug);
   // An add whose reply was lost has made the entry, so more edits change that one.
   const landed = sent !== null && stored !== undefined && savedForm(stored) === savedForm(sent);
+  const definition =
+    mode.kind === "edit" && stored ? mergeCustomModelEdit(mode.entry, edited, stored) : edited;
   const optionsProblem = validateDraft(draft, resolve);
   if (landed && optionsProblem === null && savedForm(sent) === savedForm(definition)) {
     return { kind: "saved" };
