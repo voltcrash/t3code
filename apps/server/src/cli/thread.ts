@@ -378,21 +378,6 @@ const withAllPullRequests = Effect.fn("cli.thread.withAllPullRequests")(function
   };
 });
 
-const listAllProjects = Effect.fn("cli.thread.listAllProjects")(function* (tools: ThreadTools) {
-  const projects: Array<(typeof ProjectListResult.Type)["projects"][number]> = [];
-  let cursor: number | null = 0;
-  while (cursor !== null) {
-    const page: typeof ProjectListResult.Type = yield* tools.call(
-      "t3_project_list",
-      { cursor, limit: 100 },
-      ProjectListResult,
-    );
-    projects.push(...page.projects);
-    cursor = page.nextCursor;
-  }
-  return projects;
-});
-
 /** The checkouts of the git repository at `directory`, or none outside a repository. */
 const listGitCheckouts = Effect.fn("cli.thread.listGitCheckouts")(function* (directory: string) {
   const processRunner = yield* ProcessRunner.ProcessRunner;
@@ -435,9 +420,19 @@ export const resolveProject = Effect.fn("cli.thread.resolveProject")(function* (
   tools: ThreadTools,
   identifier: string,
 ) {
-  const projects = yield* listAllProjects(tools);
-  const byId = projects.find((project) => project.id === identifier);
-  if (byId !== undefined) return byId;
+  const projects: Array<(typeof ProjectListResult.Type)["projects"][number]> = [];
+  let cursor: number | null = 0;
+  while (cursor !== null) {
+    const page: typeof ProjectListResult.Type = yield* tools.call(
+      "t3_project_list",
+      { cursor, limit: 100 },
+      ProjectListResult,
+    );
+    const byId = page.projects.find((project) => project.id === identifier);
+    if (byId !== undefined) return byId;
+    projects.push(...page.projects);
+    cursor = page.nextCursor;
+  }
 
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
