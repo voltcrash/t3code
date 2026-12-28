@@ -1652,9 +1652,11 @@ function acpDiffOperation(diff: Record<string, unknown> | undefined, fileName: s
 // A snippet has no known location, so keep its recorded text without line numbers.
 function acpToolCallSnippetEdit(diff: Record<string, unknown> | undefined) {
   if (diff === undefined || unknownRecord(diff.patch)?.format !== "snippet") return undefined;
-  return typeof diff.oldText === "string" && typeof diff.newText === "string"
-    ? { oldStr: diff.oldText, newStr: diff.newText }
-    : undefined;
+  if (typeof diff.newText !== "string") return undefined;
+  return {
+    ...(typeof diff.oldText === "string" ? { oldStr: diff.oldText } : {}),
+    newStr: diff.newText,
+  };
 }
 
 /**

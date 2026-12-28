@@ -94,6 +94,18 @@ const decodeFxSubagentReport = Schema.decodeUnknownOption(
     }),
   ),
 );
+const decodeFxFileInput = Schema.decodeUnknownOption(
+  Schema.Union([
+    Schema.Struct({
+      name: Schema.Literal("write_file"),
+      rawInput: Schema.Struct({ content: Schema.String }),
+    }),
+    Schema.Struct({
+      name: Schema.Literal("edit_file"),
+      rawInput: Schema.Struct({ old_string: Schema.String, new_string: Schema.String }),
+    }),
+  ]),
+);
 const decodeFxToolError = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Struct({
@@ -249,6 +261,18 @@ function makeFxAcpAdapterFlavor(options: FxAdapterOptions): AcpAdapterFlavor {
             code: String(cause.code),
           })
         : undefined,
+    normalizeToolCall: (tool) => {
+      if (tool.kind !== "edit" || tool.status !== "completed") return tool;
+      const file = Option.getOrUndefined(decodeFxFileInput(tool.data));
+      if (!file || Option.isNone(decodeFxToolContent(tool.data.content))) return tool;
+      // fx returns a receipt as text. A write may overwrite an existing file, so its prior contents are unknown.
+      const snippet =
+        file.name === "write_file"
+          ? { newText: file.rawInput.content }
+          : { oldText: file.rawInput.old_string, newText: file.rawInput.new_string };
+      const content = [{ type: "diff", patch: { format: "snippet" }, ...snippet }];
+      return { ...tool, data: { ...tool.data, content } };
+    },
     extractSubagentUpdate: extractFxSubagentUpdate,
     // fx ends a prompt only once its subagents are quiet, so a child still shown running then
     // sends no report, e.g. under a `never` rule the clipped answer cut off.
