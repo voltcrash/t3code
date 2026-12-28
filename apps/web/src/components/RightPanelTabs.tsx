@@ -1103,6 +1103,7 @@ function RightPanelTab(
   });
   const translation = CSS.Translate.toString(transform);
   const { tabListRef } = props;
+  const focusAfterRename = useRef(false);
   const groupTranslation = props.selected && isDragging ? translation : undefined;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shares the applied drag transform with selected peers before paint, including during autoscroll
   useLayoutEffect(() => {
@@ -1197,11 +1198,11 @@ function RightPanelTab(
           onKeyDown={(event) => {
             event.stopPropagation();
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-            if (event.key === "Enter") event.currentTarget.blur();
-            if (event.key === "Escape") {
-              event.currentTarget.value = title;
-              event.currentTarget.blur();
-            }
+            if (event.key !== "Enter" && event.key !== "Escape") return;
+            event.preventDefault();
+            if (event.key === "Escape") event.currentTarget.value = title;
+            focusAfterRename.current = true;
+            event.currentTarget.blur();
           }}
         />
       ) : (
@@ -1209,6 +1210,11 @@ function RightPanelTab(
           render={
             <button
               type="button"
+              ref={(button) => {
+                if (!button || !focusAfterRename.current) return;
+                focusAfterRename.current = false;
+                button.focus();
+              }}
               onDoubleClick={(event) => {
                 if (!event.shiftKey && isPreviewFileSurface(surface)) {
                   onKeepFile(surface.relativePath);
