@@ -404,12 +404,12 @@ function applyWslWindowsFallback(settings: DesktopSettings): DesktopSettings {
   return setWslOnly(setWslBackendEnabled(settings, false), false);
 }
 
-// Fails only when the file may exist but could not be read; a missing file means defaults.
+// A missing file means defaults. A file we cannot read or parse must survive the next bounds save.
 function readSettings(
   fileSystem: FileSystem.FileSystem,
   settingsPath: string,
   appVersion: string,
-): Effect.Effect<DesktopSettings, PlatformError.PlatformError> {
+): Effect.Effect<DesktopSettings, PlatformError.PlatformError | Schema.SchemaError> {
   const defaultSettings = resolveDefaultDesktopSettings(appVersion);
 
   return fileSystem.readFileString(settingsPath).pipe(
@@ -424,7 +424,6 @@ function readSettings(
         onSome: (raw) =>
           decodeDesktopSettingsJson(raw).pipe(
             Effect.map((parsed) => normalizeDesktopSettingsDocument(parsed, appVersion)),
-            Effect.orElseSucceed(() => defaultSettings),
           ),
       }),
     ),
@@ -566,7 +565,7 @@ export const make = Effect.gen(function* () {
         Effect.catch((cause) =>
           Effect.logWarning(
             "Could not read desktop settings; using defaults without saving changes.",
-            cause,
+            cause._tag === "SchemaError" ? "Invalid desktop settings JSON" : cause,
           ).pipe(
             Effect.annotateLogs({ settingsPath: environment.desktopSettingsPath }),
             Effect.andThen(Ref.set(persistenceEnabled, false)),
