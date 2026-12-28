@@ -973,7 +973,7 @@ export function mathWrapperOf(element: Element | null): Element | null {
 /** A cell's text on one line, with each formula as its TeX. */
 function csvCellText(cell: Element): string {
   const parts: string[] = [];
-  collectHtmlCellText(cell, parts, false);
+  collectHtmlCellText(cell, parts, false, "text");
   return parts.join("").replace(/[\u0001\u0002]+/g, " ");
 }
 
@@ -1160,6 +1160,8 @@ const CELL_BLOCK_EDGE = "\u0001";
 const CELL_LINE_BREAK = "\u0002";
 // A nonbreaking space in prose: HTML keeps it, plain text folds it like other spacing.
 const CELL_NBSP = "\u0003";
+const CELL_CODE_START = "\u0004";
+const CELL_CODE_END = "\u0005";
 // HTML's collapsible whitespace; a nonbreaking space is content.
 const COLLAPSIBLE_WHITESPACE = /[ \t\n\r\f]+/g;
 
@@ -1181,7 +1183,12 @@ const imageLabelEnds = new WeakMap<string[], number>();
 const listItemNumbers = new WeakMap<Element, number>();
 
 /** Collects a cell's text with block edges and breaks marked, and each formula as its TeX. */
-function collectHtmlCellText(node: Node, parts: string[], preformatted: boolean): void {
+function collectHtmlCellText(
+  node: Node,
+  parts: string[],
+  preformatted: boolean,
+  format: "html" | "text",
+): void {
   for (const child of node.childNodes) {
     if (child.nodeType === Node.TEXT_NODE) {
       const text = child.textContent ?? "";
@@ -1213,7 +1220,7 @@ function collectHtmlCellText(node: Node, parts: string[], preformatted: boolean)
     if (element.hasAttribute("data-footnote-ref")) {
       // Bracketed so a reference after a number ("12" + "1") does not copy as "121".
       parts.push("[");
-      collectHtmlCellText(element, parts, preformatted);
+      collectHtmlCellText(element, parts, preformatted, format);
       parts.push("]");
       continue;
     }
@@ -1234,14 +1241,17 @@ function collectHtmlCellText(node: Node, parts: string[], preformatted: boolean)
     }
     if (element.tagName === "PRE") {
       const code: string[] = [];
-      collectHtmlCellText(element, code, true);
+      collectHtmlCellText(element, code, true, format);
       // A code block's closing newline ends the block, not a blank line.
       parts.push(CELL_BLOCK_EDGE, code.join("").replace(/\u0002$/, ""), CELL_BLOCK_EDGE);
       continue;
     }
     if (element.tagName === "CODE") {
       // Inline code is verbatim too: repeated spaces can be the value being copied.
-      collectHtmlCellText(element, parts, true);
+      const isolate = format === "html" && element.getAttribute("dir") === "ltr";
+      if (isolate) parts.push(CELL_CODE_START);
+      collectHtmlCellText(element, parts, true, format);
+      if (isolate) parts.push(CELL_CODE_END);
       continue;
     }
     if (element.tagName === "OL") {
@@ -1259,7 +1269,7 @@ function collectHtmlCellText(node: Node, parts: string[], preformatted: boolean)
     if (number !== undefined) {
       // As in the Markdown copy, an item keeps its number, before any paragraph it starts with.
       const item: string[] = [];
-      collectHtmlCellText(element, item, preformatted);
+      collectHtmlCellText(element, item, preformatted, format);
       const text = item.join("").replace(/^[\u0001 \t\n\r\f]+/, "");
       parts.push(CELL_BLOCK_EDGE, `${number}. ${text}`, CELL_BLOCK_EDGE);
       continue;
@@ -1268,7 +1278,7 @@ function collectHtmlCellText(node: Node, parts: string[], preformatted: boolean)
     const separator = element.tagName === "TD" || element.tagName === "TH" ? " " : "";
     const boundary = HTML_CELL_BLOCK_TAGS.has(element.tagName) ? CELL_BLOCK_EDGE : separator;
     parts.push(boundary);
-    collectHtmlCellText(element, parts, preformatted);
+    collectHtmlCellText(element, parts, preformatted, format);
     parts.push(boundary);
   }
 }
@@ -1279,7 +1289,7 @@ function collectHtmlCellText(node: Node, parts: string[], preformatted: boolean)
  */
 function htmlCellContent(cell: Element): string {
   const parts: string[] = [];
-  collectHtmlCellText(cell, parts, false);
+  collectHtmlCellText(cell, parts, false, "html");
   const tokens = parts
     .join("")
     .replace(COLLAPSIBLE_WHITESPACE, " ")
@@ -1304,7 +1314,8 @@ function htmlCellContent(cell: Element): string {
       pendingBlockEdge = false;
     }
   }
-  return html;
+  // Keep punctuation such as the leading dashes in --force on the same side as in chat.
+  return html.replaceAll(CELL_CODE_START, '<span dir="ltr">').replaceAll(CELL_CODE_END, "</span>");
 }
 
 /** Physical alignment for a paste target; logical values follow the table direction. */
