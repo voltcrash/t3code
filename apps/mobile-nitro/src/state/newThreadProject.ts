@@ -2,6 +2,7 @@ import {
   projectHasReadyProvider,
   resolveNewThreadProject,
 } from "@t3tools/client-runtime/state/new-thread-project";
+import { isPickableProjectMember } from "@t3tools/client-runtime/state/project-grouping";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import type {
   EnvironmentProject,
@@ -51,11 +52,18 @@ export function newChatFallbackProject(input: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly useLastProject: boolean;
 }): EnvironmentProject | null {
-  const { environmentId, projects, threads, useLastProject } = input;
+  const { environmentId, threads, useLastProject } = input;
   if (environmentId === null) return null;
+  const projects = input.projects.filter(isPickableProjectMember);
   if (!useLastProject) return projects.length === 1 ? (projects[0] ?? null) : null;
+  const openIds = new Set(projects.map((project) => project.id));
   const latest = threads
-    .filter((thread) => thread.environmentId === environmentId && thread.archivedAt === null)
+    .filter(
+      (thread) =>
+        thread.environmentId === environmentId &&
+        thread.archivedAt === null &&
+        openIds.has(thread.projectId),
+    )
     .toSorted((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt))[0];
   return projects.find((project) => project.id === latest?.projectId) ?? projects[0] ?? null;
 }
@@ -79,10 +87,13 @@ export function readNewChatSeed(seed: NewChatSeed): NewChatSeed {
     environmentId === null
       ? undefined
       : appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId)?.scratchWorkspaceRoot;
+  const remembered = projects.find(
+    (entry) => entry.environmentId === seed.environmentId && entry.id === seed.projectId,
+  );
+  const archived = remembered !== undefined && !isPickableProjectMember(remembered);
+  const availableSeed = archived ? { ...seed, projectId: null } : seed;
   const project =
-    projects.find(
-      (entry) => entry.environmentId === seed.environmentId && entry.id === seed.projectId,
-    ) ??
+    (archived ? undefined : remembered) ??
     newChatFallbackProject({
       environmentId,
       projects: projects.filter(
@@ -91,7 +102,9 @@ export function readNewChatSeed(seed: NewChatSeed): NewChatSeed {
       threads: appAtomRegistry.get(environmentThreadShells.navigationThreadShellsAtom),
       useLastProject: readPreferences().useLastProjectForNewThreads,
     });
-  if (project === null) return seed;
+  if (project === null) return availableSeed;
   const target = readNewThreadProject(project);
-  return target === project ? seed : { environmentId: target.environmentId, projectId: target.id };
+  return target === project
+    ? availableSeed
+    : { environmentId: target.environmentId, projectId: target.id };
 }
