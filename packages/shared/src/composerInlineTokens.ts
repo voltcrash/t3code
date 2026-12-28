@@ -1,4 +1,4 @@
-import { nextCodeFence } from "./composerCodeFence.ts";
+import { composerCodeBlockRanges, nextCodeFence } from "./composerCodeFence.ts";
 import { collectComposerContextReferences } from "./composerContextReferences.ts";
 import { composerFileLinkPath } from "./composerTrigger.ts";
 import { SCRIPT_PUNCTUATION } from "./markdownLinks.ts";
@@ -443,8 +443,9 @@ export function composerFileLinksToPlainText(text: string): string {
   let result = "";
   let cursor = 0;
   // The composer reads a link as a mention only before whitespace, so one may end the text.
-  for (const token of collectMentionTokens(`${text} `)) {
-    if (!token.source.startsWith("[")) continue;
+  const links = collectMentionTokens(`${text} `).filter((token) => token.source.startsWith("["));
+  if (links.length === 0) return text;
+  for (const token of excludeOverlappingRanges(links, composerCodeBlockRanges(text))) {
     result += text.slice(cursor, token.start) + fileBasename(token.value);
     cursor = token.end;
   }
