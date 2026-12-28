@@ -2240,13 +2240,9 @@
   "327d32e45a014ab0": [["count", "plural", { "other": [["count"], " 小时后运行"] }]],
   "40402884ad2608fd": ["明天 ", ["time"], " 运行"],
   "d312196d36b0344c": [
-    [
-      "day",
-      "select",
-      { "friday": ["下次运行：下周五 ", ["time"]], "monday": ["下次运行：下周一 ", ["time"]], "other": ["下次运行：下周六 ", ["time"]], "sunday": ["下次运行：下周日 ", ["time"]], "thursday": ["下次运行：下周四 ", ["time"]], "tuesday": ["下次运行：下周二 ", ["time"]], "wednesday": ["下次运行：下周三 ", ["time"]] }
-    ]
+    ["day", "select", { "friday": ["下次运行：周五 ", ["time"]], "monday": ["下次运行：周一 ", ["time"]], "other": ["下次运行：周六 ", ["time"]], "sunday": ["下次运行：周日 ", ["time"]], "thursday": ["下次运行：周四 ", ["time"]], "tuesday": ["下次运行：周二 ", ["time"]], "wednesday": ["下次运行：周三 ", ["time"]] }]
   ],
-  "bbc2ccfdd524131e": [["date"], ["time"], " 运行"],
+  "bbc2ccfdd524131e": [["date"], " ", ["time"], " 运行"],
   "e1b165f1d98ec781": "部分共享内容已跳过",
   "855ef30e6e502c56": "添加共享内容",
   "85d5e261e96d9d94": "当前会话",
