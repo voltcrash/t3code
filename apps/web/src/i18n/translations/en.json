@@ -2204,6 +2204,7 @@
   "91e4ed7a746704a2": ["Failed to write the theme library to ", ["storageKey"], "."],
   "3d51a008799623ef": ["The theme id \"", ["id"], "\" is reserved."],
   "63a53ebbfb2181da": ["A theme named \"", ["label"], "\" is already installed."],
+  "01dbe856ab007ffd": "This theme changed or was removed. Reopen the editor before saving.",
   "bf63e0d9bf073911": ["The theme \"", ["label"], "\" is not installed."],
   "bae9cdecaafbce8c": "A theme collection cannot be empty.",
   "394d2bba8dd9a14b": "That theme collection is invalid.",

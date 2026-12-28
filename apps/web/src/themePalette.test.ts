@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  assertThemeUnchanged,
   getThemeColorsForMode,
   getThemeModes,
   getCustomThemes,
@@ -318,6 +319,8 @@ describe("theme files", () => {
       colors: { ...createdTheme.colors, accent: "hsl(263 70% 58%)" },
     });
 
+    expect(() => assertThemeUnchanged(createdTheme)).toThrow();
+    expect(() => assertThemeUnchanged(updatedTheme)).not.toThrow();
     expect(updatedTheme).toMatchObject({
       id: "rosewood",
       label: "Rosewood Night",
@@ -338,6 +341,7 @@ describe("theme files", () => {
       colors: { accent: canonical("hsl(263 70% 58%)") },
     });
     removeCustomTheme("rosewood");
+    expect(() => assertThemeUnchanged(updatedTheme)).toThrow();
     expect(JSON.parse(stored.get(CUSTOM_THEMES_STORAGE_KEY) ?? "[]")).toEqual([untouchedTheme]);
 
     vi.unstubAllGlobals();

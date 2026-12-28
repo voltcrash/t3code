@@ -2712,6 +2712,7 @@
   "91e4ed7a746704a2": ["Échec de l’écriture de la bibliothèque de thèmes dans ", ["storageKey"], "."],
   "3d51a008799623ef": ["L’ID de thème « ", ["id"], " » est réservé."],
   "63a53ebbfb2181da": ["Un thème nommé « ", ["label"], " » est déjà installé."],
+  "01dbe856ab007ffd": "Ce thème a été modifié ou supprimé. Rouvrez l’éditeur avant d’enregistrer.",
   "bf63e0d9bf073911": ["Le thème « ", ["label"], " » n’est pas installé."],
   "bae9cdecaafbce8c": "Une collection de thèmes ne peut pas être vide.",
   "394d2bba8dd9a14b": "Cette collection de thèmes n’est pas valide.",

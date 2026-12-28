@@ -2650,6 +2650,7 @@
   "91e4ed7a746704a2": ["Falha ao gravar a biblioteca de temas em ", ["storageKey"], "."],
   "3d51a008799623ef": ["O ID de tema \"", ["id"], "\" é reservado."],
   "63a53ebbfb2181da": ["Já existe um tema chamado \"", ["label"], "\" instalado."],
+  "01dbe856ab007ffd": "Este tema foi alterado ou removido. Reabra o editor antes de salvar.",
   "bf63e0d9bf073911": ["O tema \"", ["label"], "\" não está instalado."],
   "bae9cdecaafbce8c": "Uma coleção de temas não pode ficar vazia.",
   "394d2bba8dd9a14b": "Essa coleção de temas é inválida.",

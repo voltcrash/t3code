@@ -2800,6 +2800,7 @@
   "91e4ed7a746704a2": ["Die Design-Bibliothek konnte nicht in ", ["storageKey"], " geschrieben werden."],
   "3d51a008799623ef": ["Die Design-ID „", ["id"], "“ ist reserviert."],
   "63a53ebbfb2181da": ["Ein Design namens „", ["label"], "“ ist bereits installiert."],
+  "01dbe856ab007ffd": "Dieses Design wurde geändert oder entfernt. Öffne den Editor vor dem Speichern erneut.",
   "bf63e0d9bf073911": ["Das Design „", ["label"], "“ ist nicht installiert."],
   "bae9cdecaafbce8c": "Eine Design-Sammlung darf nicht leer sein.",
   "394d2bba8dd9a14b": "Diese Design-Sammlung ist ungültig.",

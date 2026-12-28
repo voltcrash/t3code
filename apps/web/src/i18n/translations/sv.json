@@ -2456,6 +2456,7 @@
   "91e4ed7a746704a2": ["Det gick inte att skriva temabiblioteket till ", ["storageKey"], "."],
   "3d51a008799623ef": ["Tema-id:t ”", ["id"], "” är reserverat."],
   "63a53ebbfb2181da": ["Ett tema med namnet ”", ["label"], "” är redan installerat."],
+  "01dbe856ab007ffd": "Temat har ändrats eller tagits bort. Öppna redigeraren igen innan du sparar.",
   "bf63e0d9bf073911": ["Temat ”", ["label"], "” är inte installerat."],
   "bae9cdecaafbce8c": "En temasamling kan inte vara tom.",
   "394d2bba8dd9a14b": "Temasamlingen är ogiltig.",

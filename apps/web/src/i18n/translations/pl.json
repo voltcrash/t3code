@@ -3133,6 +3133,7 @@
   "91e4ed7a746704a2": ["Nie udało się zapisać biblioteki motywów do ", ["storageKey"], "."],
   "3d51a008799623ef": ["Identyfikator motywu \"", ["id"], "\" jest zarezerwowany."],
   "63a53ebbfb2181da": ["Motyw o nazwie \"", ["label"], "\" jest już zainstalowany."],
+  "01dbe856ab007ffd": "Ten motyw został zmieniony lub usunięty. Przed zapisaniem otwórz edytor ponownie.",
   "bf63e0d9bf073911": ["Motyw \"", ["label"], "\" nie jest zainstalowany."],
   "bae9cdecaafbce8c": "Kolekcja motywów nie może być pusta.",
   "394d2bba8dd9a14b": "Ta kolekcja motywów jest nieprawidłowa.",

@@ -672,6 +672,15 @@ export function installCustomTheme(theme: ThemeDefinition): ThemeDefinition {
   return canonicalTheme;
 }
 
+export function assertThemeUnchanged(opened: ThemeDefinition): void {
+  const current = getWritableCustomThemeLibrary().themes.find((theme) => theme.id === opened.id);
+  if (!Equal.equals(current, opened)) {
+    throw translatableError(
+      msg("This theme changed or was removed. Reopen the editor before saving."),
+    );
+  }
+}
+
 export function updateCustomTheme(theme: ThemeDefinition): ThemeDefinition {
   if (RESERVED_THEME_IDS.has(theme.id)) {
     throw translatableError(msg`The theme id "${{ id: theme.id }}" is reserved.`);

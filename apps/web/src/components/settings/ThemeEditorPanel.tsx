@@ -15,6 +15,7 @@ import {
   THEME_COLOR_ROLES,
   THEME_FILE_VERSION,
   createVividThemeColors,
+  assertThemeUnchanged,
   getCustomThemes,
   getStandardThemeColors,
   getThemeColorsForMode,
@@ -337,7 +338,7 @@ export function ThemeEditorPanel({
   open,
   onOpenChange,
   onSaved,
-  editingTheme,
+  editingTheme: currentTheme,
   initialAppearance,
   seedTheme,
   seedName,
@@ -360,6 +361,9 @@ export function ThemeEditorPanel({
 }) {
   const messages = useMessages();
   const gt = useGT();
+  // The host keys each opening separately. Keep the theme the draft started from
+  // even if another tab renames or removes it while the editor is open.
+  const [editingTheme] = useState(currentTheme);
   const isEditing = editingTheme !== null;
   const sourceTheme = editingTheme ?? seedTheme ?? null;
   const [name, setName] = useState("");
@@ -828,6 +832,7 @@ export function ThemeEditorPanel({
     }
 
     try {
+      if (editingTheme) assertThemeUnchanged(editingTheme);
       const colorsForSave = !isAdvanced
         ? {
             light:
