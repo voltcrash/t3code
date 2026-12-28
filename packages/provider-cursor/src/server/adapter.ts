@@ -380,6 +380,13 @@ function cursorToolOutput(toolCall: ToolCall): unknown {
   if (result === undefined) {
     return undefined;
   }
+  if (toolCall.type === "read" && result.status === "success" && "data" in result.value) {
+    // Saved ReadToolSuccess.data is protobuf JSON bytes and can also hold a PDF or video.
+    const { data, ...read } = result.value;
+    const mimeType =
+      typeof data === "string" && imageMimeTypeFromBytes(Buffer.from(data.slice(0, 16), "base64"));
+    return mimeType ? { ...read, content: [{ type: "image", data, mimeType }] } : read;
+  }
   if (toolCall.type === "mcp" && toolCall.result?.status === "success") {
     return {
       ...toolCall.result.value,
@@ -718,6 +725,7 @@ function nestedToolCallFromEnvelope(
           args: { path },
           result: nestedToolResult(call.result, (value) => ({
             content: typeof value.content === "string" ? value.content : "",
+            ...(typeof value.data === "string" ? { data: value.data } : {}),
             totalLines: typeof value.totalLines === "number" ? value.totalLines : 0,
             fileSize: typeof value.fileSize === "number" ? value.fileSize : 0,
           })),
