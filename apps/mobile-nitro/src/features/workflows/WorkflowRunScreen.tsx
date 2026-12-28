@@ -16,6 +16,7 @@ import {
 } from "@t3tools/client-runtime/workflows";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { WorkflowQuestion } from "@t3tools/contracts/workflow";
+import { withTextDirectionMark } from "@t3tools/shared/textDirection";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg } from "gt-i18n";
 import { useRef, useState } from "react";
@@ -119,7 +120,7 @@ function QuestionCard(props: {
         </View>
       )}
       <Text fontSize={16} fontWeight="medium" color={theme.foreground}>
-        {view.title}
+        {withTextDirectionMark(view.title)}
       </Text>
       {view.body === null ? null : (
         <Text fontSize={14} color={theme.secondary}>
@@ -322,7 +323,7 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
       <View key="header" layout={{ gap: 4, paddingLeft: 4, paddingRight: 4 }}>
         <View layout={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <Text fontSize={18} fontWeight="bold" color={theme.foreground} layout={{ flex: 1 }}>
-            {run.title}
+            {withTextDirectionMark(run.title)}
           </Text>
           <Text fontSize={14} fontWeight="medium" color={workflowToneColor(theme, state.tone)}>
             {state.word}

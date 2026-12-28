@@ -15,6 +15,7 @@ import {
 } from "@t3tools/client-runtime/workflows";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { WorkflowQuestion } from "@t3tools/contracts/workflow";
+import { withTextDirectionMark } from "@t3tools/shared/textDirection";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { T, Var, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
@@ -107,7 +108,9 @@ function QuestionCard(props: {
           </Text>
         </View>
       )}
-      <Text className="font-t3-medium text-base text-foreground">{view.title}</Text>
+      <Text className="font-t3-medium text-base text-foreground">
+        {withTextDirectionMark(view.title)}
+      </Text>
       {view.body === null ? null : (
         <Text className="text-sm text-foreground-secondary">{plain(view.body)}</Text>
       )}
@@ -315,7 +318,9 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
     >
       <View className="gap-1 px-1">
         <View className="flex-row items-start gap-3">
-          <Text className="min-w-0 flex-1 font-t3-bold text-lg text-foreground">{run.title}</Text>
+          <Text className="min-w-0 flex-1 font-t3-bold text-lg text-foreground">
+            {withTextDirectionMark(run.title)}
+          </Text>
           <Text className={cn("font-t3-medium text-sm", WORKFLOW_TONE_CLASS[state.tone])}>
             {state.word}
           </Text>

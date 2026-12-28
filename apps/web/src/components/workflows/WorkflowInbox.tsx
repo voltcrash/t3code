@@ -1674,7 +1674,7 @@ function InboxPreview({
         ) : null}
         <div className="min-w-0 flex-1">
           <h2 className="text-sm leading-5 font-semibold break-words">
-            {run?.title ?? view.title}
+            <bdi dir={textDirection(run?.title ?? view.title)}>{run?.title ?? view.title}</bdi>
           </h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             <span className="font-medium text-foreground/80">{kindLabel}</span>
@@ -1748,7 +1748,9 @@ function InboxPreview({
           inert={viewer !== null || runDetail !== null}
         >
           <div className="max-w-[72ch] px-4 py-3">
-            <h3 className="text-sm font-medium">{view.title}</h3>
+            <h3 className="text-sm font-medium">
+              <bdi dir={textDirection(view.title)}>{view.title}</bdi>
+            </h3>
             {view.body ? (
               <ChatMarkdown text={view.body} cwd={undefined} className="mt-1.5 text-sm" />
             ) : null}
