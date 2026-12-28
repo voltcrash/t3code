@@ -455,7 +455,11 @@ function cursorToolFileName(toolCall: ToolCall): string {
       return typeof filePath === "string" && filePath.trim().length > 0 ? filePath : toolCall.type;
     }
     case "generateImage":
-      return toolCall.args.filePath?.trim() || "generated-image";
+      return (
+        (toolCall.result?.status === "success" && toolCall.result.value.filePath?.trim()) ||
+        toolCall.args.filePath?.trim() ||
+        "generated-image"
+      );
     default:
       return cursorToolName(toolCall);
   }
