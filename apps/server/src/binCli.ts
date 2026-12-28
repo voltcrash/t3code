@@ -420,6 +420,14 @@ export function runCli() {
   extendConnectionAttemptTimeout();
   keepOutboundFetchOnHttp1();
   trustSystemCertificates();
+  // The bootstrap tolerates broken log pipes. A script redirecting a command's result
+  // to a full disk still needs a failing exit status, even after the command finishes.
+  process.stdout.once("error", (error: NodeJS.ErrnoException) => {
+    if (!isServerRunning() && (error.code === "ENOSPC" || error.code === "EDQUOT")) {
+      process.stderr.write(`Could not write command output: ${error.message}\n`);
+      process.exitCode = 1;
+    }
+  });
   const args = process.argv.slice(2);
   // A child started over IPC (a service launcher) has no one to answer.
   const interactive =
