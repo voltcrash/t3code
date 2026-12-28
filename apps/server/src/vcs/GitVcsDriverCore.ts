@@ -12391,21 +12391,24 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
             )
           : null;
 
-      const localTrackedBranchCandidate =
+      const shortName =
         remoteExists && !localInputExists && !localTrackingBranch
-          ? yield* executeGit("GitVcsDriver.switchRef.remoteNames", input.cwd, ["remote"], {
-              timeoutMs: 5_000,
-              allowNonZeroExit: true,
-            }).pipe(
-              Effect.map((result) => {
-                const remoteNames = result.exitCode === 0 ? parseRemoteNames(result.stdout) : [];
-                return (
-                  parseRemoteRefWithRemoteNames(input.refName, remoteNames)?.branchName ??
-                  deriveLocalBranchNameFromRemoteRef(input.refName)
-                );
-              }),
-            )
+          ? deriveLocalBranchNameFromRemoteRef(input.refName)
           : null;
+      // Only a second slash leaves room for a slash in the remote name.
+      const localTrackedBranchCandidate = shortName?.includes("/")
+        ? yield* executeGit("GitVcsDriver.switchRef.remoteNames", input.cwd, ["remote"], {
+            timeoutMs: 5_000,
+            allowNonZeroExit: true,
+          }).pipe(
+            Effect.map((result) => {
+              const remoteNames = result.exitCode === 0 ? parseRemoteNames(result.stdout) : [];
+              return (
+                parseRemoteRefWithRemoteNames(input.refName, remoteNames)?.branchName ?? shortName
+              );
+            }),
+          )
+        : shortName;
       const localTrackedBranchTargetExists =
         localTrackedBranchCandidate !== null
           ? yield* executeGit(
