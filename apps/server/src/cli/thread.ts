@@ -286,7 +286,10 @@ export const withThreadTools = Effect.fn("cli.thread.withThreadTools")(function*
   run: (tools: ThreadTools) => Effect.Effect<A, E, R>,
 ) {
   const logLevel = yield* GlobalFlag.LogLevel;
-  const config = yield* resolveCliAuthConfig(flags, logLevel, { quietLogs: flags.json });
+  const config = yield* resolveCliAuthConfig(flags, logLevel, {
+    quietLogs: flags.json,
+    prepareDirectories: false,
+  });
   const minimumLogLevel = flags.json ? "Error" : config.logLevel;
   const runtimeState = yield* readLiveServerRuntimeState(config.serverRuntimeStatePath).pipe(
     Effect.provideService(References.MinimumLogLevel, minimumLogLevel),
