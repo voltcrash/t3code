@@ -768,19 +768,26 @@ function nestedToolCallFromEnvelope(
       };
     case "shellToolCall": {
       const rawResult = unknownRecord(call.result);
-      const permissionDenied = unknownRecord(rawResult?.permissionDenied);
+      const failure = unknownRecord(rawResult?.failure);
+      const details =
+        failure ?? unknownRecord(rawResult?.success) ?? unknownRecord(rawResult?.permissionDenied);
+      // Match the SDK's live shell shape for exited commands. An abort may have no exit code.
+      const result =
+        typeof failure?.exitCode === "number" && failure.exitCode !== 0
+          ? { success: failure }
+          : call.result;
       const command =
         typeof args.command === "string"
           ? args.command
-          : typeof permissionDenied?.command === "string"
-            ? permissionDenied.command
+          : typeof details?.command === "string"
+            ? details.command
             : "<unknown command>";
       return {
         callId,
         toolCall: {
           type: "shell",
           args: { command },
-          result: nestedToolResult(call.result, (value) => ({
+          result: nestedToolResult(result, (value) => ({
             stdout: typeof value.stdout === "string" ? value.stdout : "",
             stderr: typeof value.stderr === "string" ? value.stderr : "",
             exitCode: typeof value.exitCode === "number" ? value.exitCode : 0,
