@@ -57,6 +57,7 @@ import { useCloudLinkState } from "../../cloud/cloudLinkState";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
+import { textDirection } from "../../textDirection";
 import { retryClerkLoad, useClerkLoadFailed } from "../clerk/clerkLoadFailure";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { completeOnboarding } from "../../onboarding/firstRun";
@@ -2054,7 +2055,12 @@ function ImportRepositoryGroup({
         />
         <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center gap-1.5 text-left">
           <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
-          <span className="truncate text-sm font-medium">{group.label}</span>
+          <span
+            dir={group.repository ? "ltr" : textDirection(group.label)}
+            className="truncate text-sm font-medium"
+          >
+            {group.label}
+          </span>
           <ImportRowMeta
             sources={[...new Set(group.candidates.flatMap((c) => c.sources))]}
             threadCount={group.threadCount}
@@ -2090,7 +2096,9 @@ function ProjectPathText({
     // The parent takes only leftover width, so a wrapping row breaks on the folder name alone.
     <span className={cn("flex min-w-0 grow items-baseline font-mono", className)}>
       {parent.length > 0 ? <span className="w-0 max-w-max grow truncate">{parent}</span> : null}
-      <span className="max-w-full shrink-0 truncate">{name}</span>
+      <span dir={textDirection(name)} className="max-w-full shrink-0 truncate">
+        {name}
+      </span>
     </span>
   );
 }
@@ -2123,7 +2131,14 @@ function ImportCandidateRow({
         label={candidate.path}
         variant="path"
       >
-        {label !== undefined ? <span className="truncate text-sm font-medium">{label}</span> : null}
+        {label !== undefined ? (
+          <span
+            dir={candidate.git?.repository ? "ltr" : textDirection(label)}
+            className="truncate text-sm font-medium"
+          >
+            {label}
+          </span>
+        ) : null}
         {path !== undefined ? (
           <ProjectPathText
             path={path}
