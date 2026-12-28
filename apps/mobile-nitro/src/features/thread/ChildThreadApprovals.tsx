@@ -1,3 +1,4 @@
+import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
 import { useAtomValue } from "@effect/atom-react";
 import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
@@ -15,11 +16,12 @@ function ChildApproval(props: { readonly entry: ChildThreadApproval }) {
   const theme = useTheme();
   const m = useMessages();
   const { entry } = props;
+  const title = `${textDirectionIsolate(entry.title)}${entry.title}${POP_DIRECTIONAL_ISOLATE}`;
   const canOperate = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   return (
     <View layout={{ gap: 6 }}>
       <Text fontSize={13} fontWeight="bold" color={theme.foreground} layout={{ paddingLeft: 4 }}>
-        {m(msg`Approval from ${{ title: entry.title }}`)}
+        {m(msg`Approval from ${{ title }}`)}
       </Text>
       <PendingApprovalCard
         threadRef={entry.thread}

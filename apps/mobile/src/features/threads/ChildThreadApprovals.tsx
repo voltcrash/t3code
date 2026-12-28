@@ -1,3 +1,4 @@
+import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -18,6 +19,7 @@ import { PendingApprovalCard } from "./PendingApprovalCard";
 
 function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
   const gt = useGT();
+  const title = `${textDirectionIsolate(entry.title)}${entry.title}${POP_DIRECTIONAL_ISOLATE}`;
   const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
   const [responding, setResponding] = useState(false);
@@ -26,7 +28,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
     <View className="mx-3.5 my-2 gap-2">
       <AppText className="font-t3-bold text-sm text-foreground">
         <T>
-          Approval from <Var>{entry.title}</Var>
+          Approval from <Var>{title}</Var>
         </T>
       </AppText>
       <PendingApprovalCard

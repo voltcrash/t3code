@@ -1,3 +1,4 @@
+import { textDirection } from "@t3tools/shared/textDirection";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -36,7 +37,10 @@ function ChildApproval({
   const [error, setError] = useState<string | null>(null);
   const { approval } = entry;
   const childLink = (
-    <InlineButton onClick={() => onOpenThread(entry.thread.threadId, entry.thread.environmentId)}>
+    <InlineButton
+      dir={textDirection(entry.title)}
+      onClick={() => onOpenThread(entry.thread.threadId, entry.thread.environmentId)}
+    >
       {entry.title}
     </InlineButton>
   );

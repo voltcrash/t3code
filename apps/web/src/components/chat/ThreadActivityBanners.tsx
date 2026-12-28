@@ -1,3 +1,4 @@
+import { textDirection } from "@t3tools/shared/textDirection";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   OrchestrationV2PendingBackgroundTask,
@@ -89,6 +90,7 @@ export function childInputNowItem(
         {index > 0 ? " " : null}
         <span className="whitespace-nowrap">
           <InlineButton
+            dir={textDirection(child.title)}
             tone="muted"
             onClick={(event) =>
               onOpenThread(
