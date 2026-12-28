@@ -1943,7 +1943,14 @@ export const make = Effect.gen(function* () {
       const rows = yield* sql<{ next_at: string }>`
         SELECT next_at FROM workflow_triggers WHERE trigger_id = ${triggerId}
       `.pipe(Effect.orDie);
-      return rows[0]?.next_at;
+      const next = rows[0]?.next_at;
+      if (next !== undefined && Option.isNone(DateTime.make(next))) {
+        yield* Effect.logWarning("Resetting a workflow trigger with an invalid saved time", {
+          triggerId,
+        });
+        return undefined;
+      }
+      return next;
     }),
     triggerSet: Effect.fn("WorkflowStore.triggerSet")(function* (triggerId, nextAt) {
       yield* sql`
