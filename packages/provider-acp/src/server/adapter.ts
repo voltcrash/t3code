@@ -796,6 +796,7 @@ export interface AcpAdapterFlavor {
   ) => AcpAdapterSubagentUpdate | undefined;
   readonly isProvisionalSubagentTool?: (toolCall: AcpToolCallState) => boolean;
   readonly normalizeToolCall?: (toolCall: AcpToolCallState) => AcpToolCallState;
+  readonly commandExitCode?: (payload: unknown) => number | undefined;
   readonly isCancelledToolCall?: (payload: unknown) => boolean;
   /**
    * A tool the agent goes on running after its prompt ends, and reports on by itself when the
@@ -7271,6 +7272,14 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 context.input.runtimePolicy.cwd ?? process.cwd(),
               ),
             });
+          }
+          if (
+            turnItem.type === "command_execution" &&
+            turnItem.exitCode === undefined &&
+            (turnItem.status === "completed" || turnItem.status === "failed")
+          ) {
+            const exitCode = flavor.commandExitCode?.(rawPayload);
+            if (exitCode !== undefined) turnItem = { ...turnItem, exitCode };
           }
           yield* emitProviderEvent({ type: "turn_item.updated", driver, turnItem });
           if (

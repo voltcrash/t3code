@@ -75,6 +75,13 @@ const FxSubagentRequest = Schema.Union([
 const decodeFxSubagentInput = Schema.decodeUnknownOption(
   Schema.Union([FxSubagentRequest, Schema.Struct({ request: FxSubagentRequest })]),
 );
+const decodeFxCommandResult = Schema.decodeUnknownOption(
+  Schema.Struct({
+    update: Schema.Struct({
+      command_result: Schema.Struct({ kind: Schema.Literal("command"), exit_code: Schema.Int }),
+    }),
+  }),
+);
 const decodeFxToolContent = Schema.decodeUnknownOption(
   Schema.Array(Schema.Struct({ content: Schema.Struct({ text: Schema.String }) })),
 );
@@ -255,6 +262,8 @@ function makeFxAcpAdapterFlavor(options: FxAdapterOptions): AcpAdapterFlavor {
     subagentsIdleOnTurnCompletion: true,
     // fx's cancel only stops waiting for subagent reports; close stops their work.
     closeSessionOnStop: true,
+    commandExitCode: (payload) =>
+      Option.getOrUndefined(decodeFxCommandResult(payload))?.update.command_result.exit_code,
     isCancelledToolCall: fxToolCallWasCancelled,
     steersWithPrompt: fxSteersWithPrompt,
     steerPromptMeta: { fx: { steer: true } },
