@@ -141,9 +141,9 @@ function plainTextThreadFindSegments(markdown: string, preserveBreaks: boolean):
   if (hasCodexDirectiveMarker(markdown)) return null;
   if (markdown.includes("_") && UNSAFE_UNDERSCORE.test(markdown)) return null;
   if (markdown.includes("`")) {
-    // With only single backticks, `word` spans pair left to right and render as the word.
+    // Single backticks pair left to right. Keep file paths and padded spans on the parser.
     if (markdown.includes("``")) return null;
-    markdown = markdown.replace(/`(\w+)`/g, "$1");
+    markdown = markdown.replace(/`([\w.-]+(?: [\w.-]+)*)`/g, "$1");
     if (markdown.includes("`")) return null;
   }
   let start = 0;
