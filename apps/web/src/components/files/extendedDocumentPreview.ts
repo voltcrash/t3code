@@ -963,6 +963,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     equationStart: undefined as number | undefined,
     // A text box in a cell stays in that cell after its own \pard.
     storyInTable: false,
+    textBoxStart: 0,
     pageBreakBefore: false,
     bold: false,
     italic: false,
@@ -1042,6 +1043,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     nestedRowEnd = -1;
   };
   let nestedRowEnd = -1;
+  let lastTextBox = 0;
   let run = "";
   let fallback = 0;
   // \pagebb lasts until \pard or the end of its group, so a paragraph that still has it when its
@@ -1071,6 +1073,17 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     decodeBytes();
     checkLength();
     if (!run) return;
+    // Grouped shapes can end without a paragraph break between their labels.
+    if (
+      lastTextBox &&
+      state.textBoxStart &&
+      lastTextBox !== state.textBoxStart &&
+      html &&
+      !html.endsWith("<br>") &&
+      !/^\s/.test(run)
+    )
+      html += " ";
+    lastTextBox = state.textBoxStart && !/\s$/.test(run) ? state.textBoxStart : 0;
     let span = run;
     if (state.bold) span = `<strong>${span}</strong>`;
     if (state.italic) span = `<em>${span}</em>`;
@@ -1351,6 +1364,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
         // Paragraph breaks inside the box must leave the outer paragraph pending.
         state.lineStart = heldLines.length;
         state.paragraph.textBox = true;
+        state.textBoxStart = i;
         state.storyInTable = state.paragraph.inTable;
       } else if (word === "plain") {
         if (state.definedStyle) state.definedStyle.deleted = state.definedStyle.hiddenText = false;
