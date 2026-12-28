@@ -3748,7 +3748,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
       // restore deletes indexed files the checkpoint lacks, even an ignored one from before the turn
       // that the turn staged. Untracked, it stays like any ignored file. A new .gitignore must still
       // go, or clean would apply its rules. A failed listing stops the restore before it deletes any.
-      const stagedIgnored = new Set<string>();
+      const deferToClean = new Set<string>();
       const addedArgs = [
         "-c",
         "core.quotePath=true",
@@ -3771,14 +3771,35 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
       });
       // Listing ignored paths costs ten times as much, and usually nothing is added.
       if (added.stdout.length > 0) {
-        const ignored = yield* listIgnoredIndexPaths(operation, input.cwd, input.excludePaths);
+        // If the turn removed an ignore rule, only clean after restore sees which additions
+        // were ignored before the turn. Let it decide instead of deleting those files now.
+        const rules = yield* execute({
+          operation,
+          cwd: input.cwd,
+          args: [
+            ...longPaths,
+            "diff-index",
+            "--name-only",
+            commitOid,
+            "--",
+            ":(glob)**/.gitignore",
+            ...excludedPathspecs(input.excludePaths),
+          ],
+          maxOutputBytes: 1,
+          outputMode: "truncate",
+        });
+        const ignored =
+          rules.stdoutTruncated || rules.stdout.length > 0
+            ? undefined
+            : yield* listIgnoredIndexPaths(operation, input.cwd, input.excludePaths);
         yield* streamLines(operation, input.cwd, addedArgs, (line) => {
-          if (ignored.has(line) && !/(?:^"?|\/)\.git[^/]*$/i.test(line)) stagedIgnored.add(line);
+          if (!line || (ignored && !ignored.has(line))) return;
+          if (!/(?:^"?|\/)\.git[^/]*$/i.test(line)) deferToClean.add(line);
         });
       }
       // A checkpoint's first parent is HEAD at capture. A file only that parent has was tracked but
       // already deleted, so the turn wrote the one there now. log also accepts a parentless commit.
-      if (stagedIgnored.size > 0 && isCheckpoint) {
+      if (deferToClean.size > 0 && isCheckpoint) {
         yield* streamLines(
           operation,
           input.cwd,
@@ -3799,16 +3820,16 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
             "--diff-filter=D",
             commitOid,
           ],
-          (line) => stagedIgnored.delete(line),
+          (line) => deferToClean.delete(line),
         );
       }
-      if (stagedIgnored.size > 0) {
+      if (deferToClean.size > 0) {
         const absent = `0 ${"0".repeat(commitOid.length)}`;
         yield* execute({
           operation,
           cwd: input.cwd,
           args: [...longPaths, "update-index", "--index-info"],
-          stdin: Array.from(stagedIgnored, (entry) => `${absent}\t${entry}\n`).join(""),
+          stdin: Array.from(deferToClean, (entry) => `${absent}\t${entry}\n`).join(""),
           onSpawn,
         });
       }
