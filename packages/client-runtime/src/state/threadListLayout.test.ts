@@ -204,6 +204,7 @@ describe("buildThreadListItems", () => {
     expect(editedThreadGroup({ ...draft, iconName: undefined })).toEqual(groupA);
     const live = { ...groupA, name: "Remote", icon: { ...icon, name: "star" } };
     const members = [{ ...active!, group: live }];
+    expect(threadGroupEdits(draft, members)).toEqual([]);
     expect(threadGroupEdits({ ...draft, name: "Local" }, members)[0]?.group).toEqual({
       ...live,
       name: "Local",

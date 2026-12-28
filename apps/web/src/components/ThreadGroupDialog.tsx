@@ -6,6 +6,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   searchableThreadGroups,
+  threadGroupChanges,
   threadGroupName,
   threadGroupSearch,
 } from "@t3tools/client-runtime/state/thread-groups";
@@ -200,7 +201,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   );
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");
   // The heading may miss the icon when a filter hides the member that holds it.
-  const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(() =>
+  const [originalIcon] = useState(() =>
     request.kind === "rename"
       ? (request.group.icon ??
         readThreadShells().find(
@@ -208,6 +209,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
         )?.group?.icon)
       : undefined,
   );
+  const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(originalIcon);
   const [busy, setBusy] = useState(false);
   // A new group is in the list before the reply, but the dialog that makes it must not offer it.
   const [groups, setOfferedGroups] = useState(listedGroups);
@@ -249,7 +251,11 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
         : undefined;
     const releaseCreated = creating && appAtomRegistry.mount(creating);
     const release = appAtomRegistry.mount(attempt);
-    const failed = await setGroups(targets.map((thread) => ({ thread, group: target })));
+    const changes =
+      request.kind === "rename" && target
+        ? threadGroupChanges(targets, request.group.name, originalIcon, target)
+        : targets.map((thread) => ({ thread, group: target }));
+    const failed = await setGroups(changes);
     const duringSave = appAtomRegistry.get(attempt);
     const observed = creating && appAtomRegistry.get(creating);
     releaseCreated?.();

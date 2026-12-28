@@ -1,7 +1,7 @@
 import { resolveSidebarRowLayout, type SidebarRowLayout } from "../threadRowLayout.ts";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@t3tools/contracts/environment";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import { sameThreadGroup, type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { foldSearchText } from "@t3tools/shared/path";
 import {
@@ -349,6 +349,23 @@ export function threadGroupEditTargets<T extends Listed>(
   groupId: string,
 ): T[] {
   return threads.filter((thread) => thread.group?.id === groupId && thread.archivedAt === null);
+}
+
+/** Keep the live name or icon on each member when the editor left that field alone. */
+export function threadGroupChanges(
+  targets: readonly EnvironmentThreadShell[],
+  originalName: string,
+  originalIcon: ThreadGroup["icon"],
+  next: ThreadGroup,
+) {
+  const keepIcon = sameThreadGroup(next, { ...next, icon: originalIcon });
+  return targets.flatMap((thread) => {
+    const live = thread.group;
+    if (live?.id !== next.id) return [];
+    const name = next.name === originalName ? live.name : next.name;
+    const group = { ...(keepIcon ? live : next), name };
+    return sameThreadGroup(live, group) ? [] : [{ thread, group }];
+  });
 }
 
 /** A typed group name the contract accepts, or null when nothing is left. */

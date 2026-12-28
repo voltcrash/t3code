@@ -1,4 +1,4 @@
-import { sameThreadGroup, type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import {
   ProjectMonogramText,
   type ProjectIconColor,
@@ -12,7 +12,12 @@ import { msg } from "gt-i18n";
 import { icons, type Icons } from "lucide";
 import { searchIconNames } from "./iconSearch.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
-import { threadGroupEditTargets, threadGroupIcons, threadGroupName } from "./state/threadGroups.ts";
+import {
+  threadGroupChanges,
+  threadGroupEditTargets,
+  threadGroupIcons,
+  threadGroupName,
+} from "./state/threadGroups.ts";
 
 export const groupIconColorLabels = {
   gray: msg({ context: "colour name, project icon colour" })`Gray`,
@@ -129,13 +134,12 @@ export function groupDraft(group: ThreadGroup, threads: readonly EnvironmentThre
 export function threadGroupEdits(draft: Draft, threads: readonly EnvironmentThreadShell[]) {
   const next = editedThreadGroup(draft);
   if (!next) return [];
-  const keepIcon = sameThreadGroup(next, { ...next, icon: draft.originalIcon });
-  return threadGroupEditTargets(threads, draft.id).flatMap((thread) => {
-    const live = thread.group!;
-    const name = next.name === draft.originalName ? live.name : next.name;
-    const group = { ...(keepIcon ? live : next), name };
-    return sameThreadGroup(live, group) ? [] : [{ thread, group }];
-  });
+  return threadGroupChanges(
+    threadGroupEditTargets(threads, draft.id),
+    draft.originalName,
+    draft.originalIcon,
+    next,
+  );
 }
 
 export function editedThreadGroup(draft: Draft): ThreadGroup | null {
