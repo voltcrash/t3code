@@ -1711,9 +1711,8 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
       const runs = [...new Map(found.map((row) => [row.run_id, row])).values()]
         .toSorted(newestFirst)
         .map(toRun);
-      const about = new Set(runs.map((run) => run.runId));
-      const open = yield* questions;
-      return { runs, questions: open.filter((question) => about.has(question.runId)) };
+      const open = yield* store.requestsOf(runs.map((run) => run.runId));
+      return { runs, questions: yield* questionsOf(open) };
     }),
     waitFor: Effect.fn("Workflows.waitFor")(function* (runId, done) {
       // Subscribed before the first look, so a change in between is not missed.
