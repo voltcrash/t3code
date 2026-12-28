@@ -40,6 +40,7 @@ import {
 } from "../environmentTheme.ts";
 import { expandHomePath, resolveBaseDir } from "../os-jank.ts";
 import { isProcessAlive, readPersistedServerRuntimeState } from "../serverRuntimeState.ts";
+import { serverSettingsFileError } from "../serverSettings.ts";
 import { baseDirFlag } from "./config.ts";
 import { resolveHostCliHint } from "./invocation.ts";
 
@@ -225,7 +226,7 @@ export const resolveSettingsPaths = Effect.fn(function* (explicitBaseDir: Option
 });
 
 /** Propagate read errors to avoid overwriting unread settings with a sparse file. */
-export const readSettingsObject = Effect.fn(function* (settingsPath: string) {
+const readRawSettingsObject = Effect.fn(function* (settingsPath: string) {
   const fs = yield* FileSystem.FileSystem;
   const exists = yield* fs
     .exists(settingsPath)
@@ -241,6 +242,24 @@ export const readSettingsObject = Effect.fn(function* (settingsPath: string) {
     Effect.mapError((cause) => new ThemeSettingsMalformedError({ settingsPath, cause })),
   );
   return { raw, settings };
+});
+
+const validateSettings = (settingsPath: string, raw: string) => {
+  const cause = serverSettingsFileError(raw);
+  if (cause === undefined) return Effect.void;
+  const detail = cause instanceof Error ? cause.message : String(cause);
+  return Effect.fail(
+    new CliError.UserError({
+      cause,
+      userMessage: `T3 Code cannot load ${settingsPath}: ${detail}`,
+    }),
+  );
+};
+
+export const readSettingsObject = Effect.fn(function* (settingsPath: string) {
+  const result = yield* readRawSettingsObject(settingsPath);
+  if (result.raw.trim()) yield* validateSettings(settingsPath, result.raw);
+  return result;
 });
 
 /** The server's in-process semaphore cannot serialize writes from this process. */
@@ -277,8 +296,10 @@ export const updateSettingsFile = Effect.fn(function* (
   const lockfilePath = path.join(canonicalDirectory, `.${path.basename(targetPath)}.lock`);
 
   const attemptUpdate = Effect.gen(function* () {
-    const { raw, settings } = yield* readSettingsObject(settingsPath);
+    const { raw, settings } = yield* readRawSettingsObject(settingsPath);
     const contents = yield* encodeSettingsJson(update(settings));
+    // Check the result so a rename or clear can repair the invalid field itself.
+    yield* validateSettings(settingsPath, contents);
     yield* writeFileStringAtomically({
       filePath: lockTargetPath,
       contents: `${contents}\n`,
@@ -592,7 +613,7 @@ const themeSetCommand = Command.make("set", {
       let revertPublish: Effect.Effect<void> = Effect.void;
       let cleanupPublish: Effect.Effect<void> = Effect.void;
       if (targetIsFile) {
-        yield* readSettingsObject(paths.settingsPath);
+        yield* readRawSettingsObject(paths.settingsPath);
         const published = yield* publishThemeFile({
           themesDir: paths.themesDir,
           filePath: target,

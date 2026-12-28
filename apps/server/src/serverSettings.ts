@@ -64,6 +64,7 @@ import {
 } from "@t3tools/shared/serverSettings";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
+import { unmanagedSettings } from "./policy/managedSettings.ts";
 import { secretProviderDefinitions } from "./secrets/secretProviderDefinitions.ts";
 import { watchDirectoryReplacements } from "./watchDirectoryReplacements.ts";
 import {
@@ -896,6 +897,11 @@ function decodeSettingsFile(
         ? sanitized.value.skipped
         : EMPTY_SKIPPED_PROVIDER_INSTANCES,
   };
+}
+
+export function serverSettingsFileError(raw: string) {
+  const { failure } = decodeSettingsFile(raw, unmanagedSettings);
+  return failure === undefined ? undefined : Cause.squash(failure);
 }
 
 const LEGACY_BITBUCKET_SECRET_NAMES: Readonly<Record<string, string>> = {
