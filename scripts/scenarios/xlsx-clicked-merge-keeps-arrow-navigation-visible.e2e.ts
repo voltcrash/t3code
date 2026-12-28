@@ -67,13 +67,13 @@ test(
     await browser.mouse.up();
     await browser
       .locator(
-        '[role="grid"][aria-label="Budget"]:is([aria-activedescendant="office-cell-1-1"], [aria-activedescendant="office-cell-1-2"])',
+        '[role="grid"][aria-label="Budget"]:is([aria-activedescendant$="-office-cell-1-1"], [aria-activedescendant$="-office-cell-1-2"])',
       )
       .waitFor();
     await browser.keyboard.press("ArrowDown");
 
     try {
-      await expect(grid).toHaveAttribute("aria-activedescendant", "office-cell-2-2");
+      await expect(grid).toHaveAttribute("aria-activedescendant", /-office-cell-2-2$/);
     } finally {
       await app.screenshot("after-moving-down-from-the-merged-cell");
     }

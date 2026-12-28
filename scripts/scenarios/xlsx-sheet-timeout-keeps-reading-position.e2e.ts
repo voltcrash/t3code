@@ -42,7 +42,7 @@ test(
     await browser.keyboard.press("Control+ArrowRight");
     await browser.keyboard.press("Shift+ArrowUp");
     await browser.keyboard.press("Shift+ArrowLeft");
-    await expect(grid).toHaveAttribute("aria-activedescendant", "office-cell-198-2");
+    await expect(grid).toHaveAttribute("aria-activedescendant", /-office-cell-198-2$/);
     const scrollTop = () =>
       browser.evaluate(
         () => document.querySelector('[role="grid"][aria-label="Overview"]')?.scrollTop ?? 0,
@@ -95,12 +95,12 @@ test(
     await app.screenshot("overview-after-sheet-timeout");
     await expect.poll(scrollTop).toBeGreaterThan(1000);
     expect({ left: await scrollLeft(), top: await scrollTop() }).toEqual(before);
-    await expect(grid).toHaveAttribute("aria-activedescendant", "office-cell-198-2");
+    await expect(grid).toHaveAttribute("aria-activedescendant", /-office-cell-198-2$/);
 
     await screen.getByRole("tab", "Forecast").tap();
     await expect(screen.getByRole("grid", "Forecast")).toHaveAttribute(
       "aria-activedescendant",
-      "office-cell-0-0",
+      /-office-cell-0-0$/,
     );
   },
 );

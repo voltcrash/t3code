@@ -2,7 +2,7 @@ import * as Schema from "effect/Schema";
 import { resolveEventKeys } from "@t3tools/shared/keybindingMatching";
 import { observeResize } from "~/lib/observeResize";
 import { useMessages, msg, useGT, plural, part } from "gt-react";
-import { useEffectEvent, useEffect, useRef, useState, type RefObject } from "react";
+import { useEffectEvent, useEffect, useId, useRef, useState, type RefObject } from "react";
 
 import { textDirection } from "~/textDirection";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
@@ -273,6 +273,8 @@ function SpreadsheetGrid(props: {
     selectedRef,
     scroller,
   } = props;
+  const gridId = useId();
+  const cellId = (cell: CellAddr) => `${gridId}-office-cell-${cell.row}-${cell.col}`;
   const canvas = useRef<HTMLCanvasElement>(null);
   const spacer = useRef<HTMLDivElement>(null);
   const columnHeaderBand = useRef<HTMLDivElement>(null);
@@ -874,7 +876,7 @@ function SpreadsheetGrid(props: {
         aria-multiselectable="true"
         aria-rowcount={lastCell.row + 1}
         aria-colcount={lastCell.col + 1}
-        aria-activedescendant={`office-cell-${active.row}-${active.col}`}
+        aria-activedescendant={cellId(active)}
         // The sheet is white in every theme, so its scrollbars keep the light theme's thumb.
         className="relative min-h-0 min-w-0 flex-1 select-none overflow-auto bg-white scheme-light outline-none [--app-scrollbar-thumb-hover:rgb(191_191_191)] [--app-scrollbar-thumb:rgb(217_217_217)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
@@ -897,7 +899,7 @@ function SpreadsheetGrid(props: {
                   <span
                     key={cell.col}
                     role="gridcell"
-                    id={`office-cell-${cell.row}-${cell.col}`}
+                    id={cellId(cell)}
                     aria-colindex={cell.col + 1}
                     aria-label={`${columnName(cell.col)}${cell.row + 1}`}
                   >

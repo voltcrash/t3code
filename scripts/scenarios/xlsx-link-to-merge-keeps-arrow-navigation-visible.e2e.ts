@@ -59,21 +59,21 @@ test(
     await browser.mouse.move(link.x, link.y + 20);
     await browser.mouse.down();
     await browser.mouse.up();
-    await expect(grid).toHaveAttribute("aria-activedescendant", "office-cell-1-2");
+    await expect(grid).toHaveAttribute("aria-activedescendant", /-office-cell-1-2$/);
     await browser.mouse.move(link.x, link.y);
     await browser.mouse.down();
     await browser.mouse.up();
     // Allow either visible address of the merged cell or its stored anchor before testing the move.
     await browser
       .locator(
-        '[role="grid"]:is([aria-activedescendant="office-cell-0-0"], [aria-activedescendant="office-cell-0-1"])',
+        '[role="grid"]:is([aria-activedescendant$="-office-cell-0-0"], [aria-activedescendant$="-office-cell-0-1"])',
       )
       .waitFor();
     await browser.keyboard.press("ArrowDown");
 
     try {
-      await browser.locator('[role="grid"][aria-activedescendant^="office-cell-1-"]').waitFor();
-      expect(await grid.getAttribute("aria-activedescendant")).toBe("office-cell-1-1");
+      await browser.locator('[role="grid"][aria-activedescendant*="-office-cell-1-"]').waitFor();
+      expect(await grid.getAttribute("aria-activedescendant")).toMatch(/-office-cell-1-1$/);
     } finally {
       await app.screenshot("after-moving-down-from-linked-merge");
     }
