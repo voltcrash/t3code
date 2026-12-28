@@ -48,7 +48,7 @@ import {
 import { useOpenThreadFamily, useThreadLoadFailure } from "../ThreadRouteView";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useThreadPopout } from "../../threadPopoutStore";
-import { textDirection } from "../../textDirection";
+import { isolateBidirectionalText, textDirection } from "../../textDirection";
 import ChatView from "../ChatView";
 import { PoppedOutThreadState } from "../ThreadPopoutHost";
 import { Button } from "../ui/button";
@@ -244,7 +244,7 @@ export default function SideThreadPane(props: {
       const confirmed = await settlePromise(() =>
         api.dialogs.confirm(
           [
-            gt`Delete side chat "${{ title: shell.title }}"?`,
+            gt`Delete side chat "${{ title: isolateBidirectionalText(shell.title) }}"?`,
             gt`This permanently clears its conversation history.`,
           ].join("\n"),
           { variant: "destructive" },

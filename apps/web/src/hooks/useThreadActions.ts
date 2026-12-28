@@ -1,3 +1,4 @@
+import { isolateBidirectionalText } from "@t3tools/shared/textDirection";
 import {
   gitCommandErrorDetail,
   markedTextEnglish,
@@ -1275,7 +1276,7 @@ export function useThreadActions() {
           [
             title === null
               ? m(msg('Delete thread "this thread"?'))
-              : m(msg`Delete thread "${{ title }}"?`),
+              : m(msg`Delete thread "${{ title: isolateBidirectionalText(title) }}"?`),
             m(msg("This permanently clears conversation history for this thread.")),
           ].join("\n"),
           { variant: "destructive" },

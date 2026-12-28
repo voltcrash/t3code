@@ -67,6 +67,12 @@ export function textDirectionIsolate(text: string): string {
   return direction === "rtl" ? "\u2067" : direction === "ltr" ? "\u2066" : "\u2068";
 }
 
+export function isolateBidirectionalText(text: string): string {
+  return hasRightToLeftLetter(text)
+    ? `${textDirectionIsolate(text)}${text}${POP_DIRECTIONAL_ISOLATE}`
+    : text;
+}
+
 export const DIRECTION_MARK = { ltr: "\u200e", rtl: "\u200f" } as const;
 
 /**

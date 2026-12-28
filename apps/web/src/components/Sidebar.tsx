@@ -1,3 +1,4 @@
+import { isolateBidirectionalText } from "@t3tools/shared/textDirection";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
@@ -3602,7 +3603,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "archive": {
             if (confirmThreadArchive) {
               const confirmed = await settlePromise(() =>
-                api.dialogs.confirm(gt`Archive thread "${{ title: thread.title }}"?`),
+                api.dialogs.confirm(
+                  gt`Archive thread "${{ title: isolateBidirectionalText(thread.title) }}"?`,
+                ),
               );
               if (confirmed._tag === "Failure" || !confirmed.value) return;
             }
@@ -3632,7 +3635,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               const confirmed = await settlePromise(() =>
                 api.dialogs.confirm(
                   [
-                    gt`Delete thread "${{ title: thread.title }}"?`,
+                    gt`Delete thread "${{ title: isolateBidirectionalText(thread.title) }}"?`,
                     gt`This permanently clears conversation history for this thread.`,
                   ].join("\n"),
                   { variant: "destructive" },

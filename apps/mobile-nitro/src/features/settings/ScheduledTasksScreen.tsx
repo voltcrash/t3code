@@ -1,3 +1,4 @@
+import { withTextDirectionMark } from "@t3tools/shared/textDirection";
 import { useAtomValue } from "@effect/atom-react";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import {
@@ -275,7 +276,7 @@ function EnvironmentTasks(props: { readonly target: SettingsTarget; readonly now
             onSelect={(id) => {
               if (id === "edit") edit(task);
               else if (id === "delete") {
-                void showAlert(m(msg("Delete task?")), task.title, [
+                void showAlert(m(msg("Delete task?")), withTextDirectionMark(task.title), [
                   { title: m(msg("Cancel")), style: "cancel" },
                   { title: m(msg("Delete")), style: "destructive" },
                 ]).then((choice) => {

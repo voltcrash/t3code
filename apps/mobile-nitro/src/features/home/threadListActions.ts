@@ -1,3 +1,4 @@
+import { isolateBidirectionalText } from "@t3tools/shared/textDirection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -349,7 +350,7 @@ export async function confirmDeleteThread(thread: Thread) {
   const confirmed = await confirm({
     title: m(msg("Delete thread?")),
     message: m(
-      msg`“${{ title: live.title }}” will be permanently deleted, including its terminal history.`,
+      msg`“${{ title: isolateBidirectionalText(live.title) }}” will be permanently deleted, including its terminal history.`,
     ),
     confirmText: m(msg({ context: "verb, confirms deleting a thread" })`Delete`),
     destructive: true,
@@ -1571,7 +1572,7 @@ export async function confirmDeleteThreads(
       message:
         only !== null
           ? m(
-              msg`“${{ title: only.title }}” will be permanently deleted, including its terminal history.`,
+              msg`“${{ title: isolateBidirectionalText(only.title) }}” will be permanently deleted, including its terminal history.`,
             )
           : m(
               msg`${plural(

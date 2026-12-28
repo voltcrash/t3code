@@ -1,3 +1,4 @@
+import { isolateBidirectionalText } from "@t3tools/shared/textDirection";
 import { foldSearchText } from "@t3tools/shared/path";
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -185,7 +186,7 @@ async function confirmDelete(thread: EnvironmentThreadShell): Promise<boolean> {
   const confirmed = await confirmAlert({
     title: mNow(msg("Delete thread?")),
     message: mNow(
-      msg`“${{ title: thread.title }}” will be permanently deleted, including its terminal history.`,
+      msg`“${{ title: isolateBidirectionalText(thread.title) }}” will be permanently deleted, including its terminal history.`,
     ),
     confirmTitle: mNow(msg({ context: "verb, confirms deleting a thread" })`Delete`),
     destructive: true,

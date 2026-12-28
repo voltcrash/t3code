@@ -1,3 +1,4 @@
+import { withTextDirectionMark } from "@t3tools/shared/textDirection";
 import { getMessages, msg, T, useGT, useLocale, useMessages, Var } from "gt-react-native";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { weekdayShortLabel } from "@t3tools/client-runtime/weekday-label";
@@ -1776,7 +1777,7 @@ function EnvironmentTasks({
                     },
                   });
                 } else if (action === "delete") {
-                  Dialog.alert(gt`Delete task?`, task.title, [
+                  Dialog.alert(gt`Delete task?`, withTextDirectionMark(task.title), [
                     { text: gt`Cancel`, style: "cancel" },
                     {
                       text: gt`Delete`,

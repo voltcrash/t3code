@@ -1,3 +1,4 @@
+import { isolateBidirectionalText } from "@t3tools/shared/textDirection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import type { ThreadMoveDestination } from "../threads/threadOrder";
@@ -259,7 +260,7 @@ function confirmThreadDeletion(
   if (!checkThreadOperationPermission(m, thread, actionFailureTitle(m, "delete"))) return;
   const title = m(msg("Delete thread?"));
   const message = m(
-    msg`“${{ title: thread.title }}” will be permanently deleted, including its terminal history.`,
+    msg`“${{ title: isolateBidirectionalText(thread.title) }}” will be permanently deleted, including its terminal history.`,
   );
   Dialog.confirm({
     title,
@@ -1657,7 +1658,7 @@ export function useThreadListActions(): {
       message:
         only !== null
           ? m(
-              msg`“${{ title: only.title }}” will be permanently deleted, including its terminal history.`,
+              msg`“${{ title: isolateBidirectionalText(only.title) }}” will be permanently deleted, including its terminal history.`,
             )
           : m(
               msg`${plural(
