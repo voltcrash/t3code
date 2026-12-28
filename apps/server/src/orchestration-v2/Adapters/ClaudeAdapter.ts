@@ -5453,6 +5453,10 @@ function isClaudeTypedToolResultErrorContent(content: ClaudeTypedToolResultConte
   }
 
   switch (content.type) {
+    case "bash_code_execution_result":
+    case "code_execution_result":
+    case "encrypted_code_execution_result":
+      return content.return_code !== 0;
     case "advisor_tool_result_error":
     case "bash_code_execution_tool_result_error":
     case "code_execution_tool_result_error":
