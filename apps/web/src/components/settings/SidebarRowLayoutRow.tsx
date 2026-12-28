@@ -58,6 +58,7 @@ import {
   seededPreviewRandom,
 } from "@t3tools/client-runtime/thread-row-preview-threads";
 
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { localSidebarRowLayoutSetAt } from "../../hooks/useDefaultTheme";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
@@ -651,32 +652,30 @@ function readSidebarWidth() {
  *  so it grows by twice the pointer's travel. Arrow keys step it, double-click resets it. */
 function PreviewWidthHandle(props: {
   width: number;
+  maxWidth: number;
   onWidthChange: (width: number) => void;
   onReset: () => void;
 }) {
   const gt = useGT();
   const dragRef = useRef<{ x: number; width: number } | null>(null);
-  // The column cannot outgrow the preview box, so neither can the width it is given.
-  const fit = (handle: HTMLElement, width: number) => {
-    const box = handle.parentElement?.parentElement;
-    const room = box ? box.clientWidth - 32 : Number.POSITIVE_INFINITY;
-    props.onWidthChange(Math.min(width, room));
-  };
+  const { width, maxWidth, onWidthChange } = props;
   return (
     <div
       role="separator"
       aria-orientation="vertical"
       aria-label={gt`Preview width`}
-      aria-valuenow={props.width}
+      aria-valuemin={Math.min(PREVIEW_MIN_WIDTH, maxWidth)}
+      aria-valuemax={maxWidth}
+      aria-valuenow={width}
       tabIndex={0}
       className="absolute inset-y-0 -end-2 w-3 cursor-col-resize touch-none rounded-sm outline-none after:absolute after:inset-y-2 after:start-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-border hover:after:bg-primary/60 focus-visible:after:bg-primary"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
-        dragRef.current = { x: event.clientX, width: props.width };
+        dragRef.current = { x: event.clientX, width };
       }}
       onPointerMove={(event) => {
         const drag = dragRef.current;
-        if (drag) fit(event.currentTarget, drag.width + (event.clientX - drag.x) * 2);
+        if (drag) onWidthChange(drag.width + (event.clientX - drag.x) * 2);
       }}
       onPointerUp={() => {
         dragRef.current = null;
@@ -688,7 +687,7 @@ function PreviewWidthHandle(props: {
       onKeyDown={(event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
-        fit(event.currentTarget, props.width + (event.key === "ArrowRight" ? 16 : -16));
+        onWidthChange(width + (event.key === "ArrowRight" ? 16 : -16));
       }}
     />
   );
@@ -710,6 +709,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Starts at the sidebar's own width, so the preview wraps and truncates where the sidebar does.
   const [width, setWidth] = useState(readSidebarWidth);
+  const [maxWidth, setMaxWidth] = useState(width);
   const [now] = useState(() => Date.now());
   if (environmentId === null) return null;
   const entries = providerEntries.get(environmentId) ?? EMPTY_PROVIDER_ENTRIES;
@@ -756,7 +756,15 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
         </span>
       </div>
       {/* The whole box scrolls, so the wheel works anywhere over the preview. */}
-      <div className="flex max-h-96 justify-center overflow-y-auto overscroll-contain rounded-lg border border-border/60 bg-muted/60 px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={(box) => {
+          if (!box) return;
+          return observeResize(box, ([entry]) => {
+            if (entry) setMaxWidth(Math.round(entry.contentRect.width));
+          });
+        }}
+        className="flex max-h-96 justify-center overflow-y-auto overscroll-contain rounded-lg border border-border/60 bg-muted/60 px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         <div
           className="relative h-fit max-w-full shrink-0 rounded-md bg-sidebar text-sidebar-foreground"
           style={{ width }}
@@ -838,8 +846,11 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
             ))}
           </ul>
           <PreviewWidthHandle
-            width={width}
-            onWidthChange={(next) => setWidth(Math.max(PREVIEW_MIN_WIDTH, Math.round(next)))}
+            width={Math.min(width, maxWidth)}
+            maxWidth={maxWidth}
+            onWidthChange={(next) =>
+              setWidth(Math.max(PREVIEW_MIN_WIDTH, Math.min(maxWidth, Math.round(next))))
+            }
             onReset={() => setWidth(readSidebarWidth())}
           />
         </div>
