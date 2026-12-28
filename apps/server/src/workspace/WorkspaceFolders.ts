@@ -96,16 +96,10 @@ const boundedName = (name: string) => graphemePrefix(name.trim(), FOLDER_NAME_MA
 const CODE_WORKSPACE_EXTENSION = ".code-workspace";
 
 const decodeCodeWorkspace = Schema.decodeUnknownEffect(
-  fromLenientJson(
-    Schema.Struct({
-      folders: Schema.Array(
-        Schema.Struct({
-          path: Schema.optional(Schema.String),
-          name: Schema.optional(Schema.String),
-        }),
-      ),
-    }),
-  ),
+  fromLenientJson(Schema.Struct({ folders: Schema.Array(Schema.Unknown) })),
+);
+const isCodeWorkspaceFolder = Schema.is(
+  Schema.Struct({ path: Schema.String, name: Schema.optional(Schema.String) }),
 );
 
 const GIT_CONFIG_ESCAPES: Record<string, string> = { n: "\n", t: "\t", b: "\b" };
@@ -293,9 +287,11 @@ const readCodeWorkspaceFolders = Effect.fn("WorkspaceFolders.readCodeWorkspaceFo
     Effect.option,
   );
   if (Option.isNone(document)) return null;
-  return document.value.folders.flatMap((folder) => {
+  const folders = document.value.folders.filter(isCodeWorkspaceFolder);
+  if (folders.length === 0 && document.value.folders.length > 0) return null;
+  return folders.flatMap((folder) => {
     const folderPath = folder.path;
-    if (folderPath === undefined || folderPath === "") return [];
+    if (folderPath === "") return [];
     const resolved = path.resolve(root, folderPath);
     if (resolved !== resolved.trim()) return [];
     return [
