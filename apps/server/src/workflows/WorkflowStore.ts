@@ -164,10 +164,21 @@ const shortenResult = (result: Schema.Json): Schema.Json => {
     : { [label]: listedLine(text, room) };
 };
 
-const resultPreviewJson = (json: string | null) =>
-  json === null || Buffer.byteLength(json) <= LISTED_RESULT_BYTES
-    ? null
-    : jsonText(shortenResult(jsonValue(json)));
+// A damaged result must not take down the whole inbox. Execution still reads values strictly.
+export const displayedResult = (json: string | null) => {
+  if (json === null) return null;
+  try {
+    return jsonValue(json);
+  } catch {
+    return null;
+  }
+};
+
+const resultPreviewJson = (json: string | null) => {
+  if (json === null || Buffer.byteLength(json) <= LISTED_RESULT_BYTES) return null;
+  const result = displayedResult(json);
+  return result === null ? null : jsonText(shortenResult(result));
+};
 
 /** A `subject_json` as this store wrote it. */
 export const subjectOf = (text: string) => JSON.parse(text) as WorkflowRunSubject;
