@@ -1281,7 +1281,7 @@ function SpeechModelBrowser(props: {
             event.preventDefault();
             void run(gt`Could not use a model from that path`, async () => {
               await runEnvironmentSpeech(linkEnvironmentSpeechModels(prepared, existingPath));
-              setExistingPath("");
+              setExistingPath((current) => (current === existingPath ? "" : current));
             });
           }}
         >
