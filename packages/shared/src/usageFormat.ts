@@ -156,15 +156,16 @@ function percentFormatter(locale: string, digits: number): Intl.NumberFormat {
 }
 
 export function formatPercent(share: number, digits = 1, locale?: string): string {
-  const format = (percent: number) =>
-    percentFormatter(formatLocale(locale), digits).format(Number(percent.toFixed(digits)) / 100);
-  const percent = share * 100;
-  const smallest = 10 ** -digits;
-  if (percent > 0 && percent < smallest) return `<${format(smallest)}`;
+  const formatter = percentFormatter(formatLocale(locale), digits);
+  const scale = 10 ** (digits + 2);
+  const smallest = 1 / scale;
+  if (share > 0 && share < smallest) return `<${formatter.format(smallest)}`;
   // A share short of the whole must not round up to 100%, as a nonzero one must not read 0%.
-  const largest = 100 - smallest;
-  if (percent < 100 && percent > largest) return `>${format(largest)}`;
-  return format(percent);
+  const largest = 1 - smallest;
+  if (share < 1 && share > largest) return `>${formatter.format(largest)}`;
+  // Compare in share units so scaling cannot move a tie below halfway. Hermes can round ties to even.
+  const lower = Math.floor(share * scale);
+  return formatter.format((share >= (lower + 0.5) / scale ? lower + 1 : lower) / scale);
 }
 
 export function formatDayShort(day: string, locale?: string): string {
