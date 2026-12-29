@@ -1097,7 +1097,7 @@ function RightPanelTab(
     onStartRename,
     onFinishRename,
   } = props;
-  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
     id: surface.id,
     disabled: props.dragDisabled,
   });
@@ -1116,6 +1116,23 @@ function RightPanelTab(
       strip.style.removeProperty("--selected-tab-drag-transform");
     };
   }, [groupTranslation, tabListRef]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Restore keyboard focus only if removing this tab leaves it on the body.
+  useLayoutEffect(() => {
+    const tab = node.current;
+    if (!tab) return;
+    return () => {
+      const list = tab.parentElement;
+      if (!list || !tab.querySelector(":focus-visible")) return;
+      queueMicrotask(() => {
+        const doc = list.ownerDocument;
+        if (list.isConnected && doc.activeElement === doc.body) {
+          list
+            .querySelector<HTMLButtonElement>('[data-active-tab="true"] button[aria-pressed]')
+            ?.focus();
+        }
+      });
+    };
+  }, [node]);
   const sideChatShellAtom =
     surface.kind === "thread" && props.environmentId !== null
       ? environmentThreadShells.quietThreadShellAtom(
@@ -1777,9 +1794,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
               clearSelection();
             }}
           >
-            <div className="flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip">
+            <div
+              key={props.selectionScope}
+              className="flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip"
+            >
               <SortableTabList
-                key={props.selectionScope}
                 surfaces={props.surfaces}
                 selectedIds={selectedIds}
                 onClearSelection={clearSelection}
