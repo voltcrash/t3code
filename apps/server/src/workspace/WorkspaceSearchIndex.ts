@@ -805,26 +805,37 @@ function escapeRegExp(input: string): string {
   return input.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 }
 
-// Git before 2.55 reports wrong `--column` values for every match after a line's first, so
-// later matches are found by their text, searching on from the end of the previous one.
+type GitRegexMatch = { readonly column: number; readonly text: string };
+
 function locateRegexMatches(
   line: string,
-  matches: { readonly column: number; readonly texts: ReadonlyArray<string> } | undefined,
+  matches: ReadonlyArray<GitRegexMatch> | undefined,
+  hasMatchColumns: boolean,
 ): Array<{ readonly start: number; readonly end: number }> {
-  if (!matches) return [];
+  const first = matches?.[0];
+  if (!matches || !first) return [];
+  if (hasMatchColumns && matches.length > 1 && !line.includes("\uFFFD")) {
+    const positions = mapContentMatchRanges(
+      line,
+      matches.map(({ column, text }) => [column - 1, column - 1 + Buffer.byteLength(text)]),
+    );
+    if (positions.every(({ start, end }, i) => line.slice(start, end) === matches[i]!.text)) {
+      return positions;
+    }
+  }
   const lineBytes = Buffer.from(line);
   const toStringIndex = (byteOffset: number) => lineBytes.subarray(0, byteOffset).toString().length;
   const ranges: Array<{ readonly start: number; readonly end: number }> = [];
   // The column counts the file's bytes; invalid UTF-8 decodes to U+FFFD, never fewer bytes, so the
   // column can only land early and the first match is found by its text from there too.
-  const firstStart = toStringIndex(matches.column - 1);
-  for (const text of matches.texts) {
+  const firstStart = toStringIndex(first.column - 1);
+  for (const { text } of matches) {
     const start = line.indexOf(text, ranges.length > 0 ? ranges.at(-1)!.end : firstStart);
     if (start >= 0) {
       ranges.push({ start, end: start + text.length });
     } else if (ranges.length === 0) {
       // Git outside a UTF-8 locale can match part of a character, whose bytes decode to U+FFFD.
-      const endByte = matches.column - 1 + Buffer.byteLength(text);
+      const endByte = first.column - 1 + Buffer.byteLength(text);
       ranges.push({ start: firstStart, end: toStringIndex(endByte) });
     } else {
       break;
@@ -2095,8 +2106,8 @@ export const make = Effect.fn("WorkspaceSearchIndex.make")(function* (
     }
     if (Option.isNone(result) || result.value.exitCode > 1) return Option.none();
 
-    // Per line: the first match's byte column and every match's text, in order.
-    const regexMatches = new Map<string, { readonly column: number; readonly texts: string[] }>();
+    const regexMatches = new Map<string, GitRegexMatch[]>();
+    let hasMatchColumns = false;
     let rangesTruncated = false;
     if (regexMode && result.value.exitCode === 0) {
       let rangePasses = passes.value;
@@ -2141,8 +2152,18 @@ export const make = Effect.fn("WorkspaceSearchIndex.make")(function* (
           ];
           const key = `${relativePath}\0${lineNumber}`;
           const lineMatches = regexMatches.get(key);
-          if (lineMatches) lineMatches.texts.push(text);
-          else regexMatches.set(key, { column: Number(column), texts: [text] });
+          const match = { column: Number(column), text };
+          if (lineMatches) {
+            // Before Git 2.55 the second column is always the first offset plus the
+            // first match's end. A different gap proves Git reports actual columns.
+            if (!hasMatchColumns && lineMatches.length === 1) {
+              const first = lineMatches[0]!;
+              const firstEnd = first.column - 1 + Buffer.byteLength(first.text);
+              hasMatchColumns =
+                !first.text.includes("\uFFFD") && match.column !== first.column + firstEnd;
+            }
+            lineMatches.push(match);
+          } else regexMatches.set(key, [match]);
         }
       }
     }
@@ -2195,7 +2216,7 @@ export const make = Effect.fn("WorkspaceSearchIndex.make")(function* (
             lineContent.length,
           )
         : // A match can take in the `\r` of a CRLF line, which `line` leaves out.
-          locateRegexMatches(rawLine, regexMatches.get(key))
+          locateRegexMatches(rawLine, regexMatches.get(key), hasMatchColumns)
             .flatMap(({ start, end }) =>
               start < line.length ? [{ start, end: Math.min(end, line.length) }] : [],
             )
