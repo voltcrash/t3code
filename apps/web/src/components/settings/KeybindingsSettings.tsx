@@ -1566,7 +1566,7 @@ export function KeybindingsSettingsPanel() {
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [savingCommand, setSavingCommand] = useState<KeybindingCommand | null>(null);
-  const [isAddingBinding, setIsAddingBinding] = useState(false);
+  const [newBinding, setNewBinding] = useState<"editing" | "saving" | null>(null);
   const searchTargetId = useLocation({ select: (location) => location.hash.replace(/^#/, "") });
   const [handledSearchTargetId, setHandledSearchTargetId] = useState(searchTargetId);
 
@@ -1615,6 +1615,7 @@ export function KeybindingsSettingsPanel() {
       )
     )
       return;
+    if (closesNewRow) setNewBinding("saving");
     setSavingCommand(input.command);
     const payload: ServerUpsertKeybindingInput = {
       command: input.command,
@@ -1630,10 +1631,8 @@ export function KeybindingsSettingsPanel() {
       );
       setSavingCommand(null);
       const failed = results.find((result) => result._tag === "Failure");
-      if (!failed) {
-        if (closesNewRow) setIsAddingBinding(false);
-        return;
-      }
+      if (closesNewRow) setNewBinding(failed ? "editing" : null);
+      if (!failed) return;
       if (!isAtomCommandInterrupted(failed)) {
         const error = squashAtomCommandFailure(failed);
         toastManager.add({
@@ -1706,7 +1705,7 @@ export function KeybindingsSettingsPanel() {
     });
   };
 
-  const cancelAdd = () => setIsAddingBinding(false);
+  const cancelAdd = () => setNewBinding(null);
 
   const rowActions: KeybindingRowActions = {
     allRows,
@@ -1730,8 +1729,8 @@ export function KeybindingsSettingsPanel() {
             variant="outline"
             size="multiline"
             className="max-w-full"
-            disabled={isAddingBinding || !canWriteSettings}
-            onClick={() => setIsAddingBinding(true)}
+            disabled={newBinding !== null || !canWriteSettings}
+            onClick={() => setNewBinding("editing")}
           >
             <PlusIcon aria-hidden className="size-4" />
             <T>Add keybinding</T>
@@ -1770,13 +1769,13 @@ export function KeybindingsSettingsPanel() {
         </p>
       ) : null}
       <div inert={!canWriteSettings} className="flex flex-col gap-8">
-        {isAddingBinding ? (
-          <SettingsGroup>
+        {newBinding !== null ? (
+          <SettingsGroup inert={newBinding === "saving"}>
             <NewKeybindingSettingsRow
               commandOptions={commandOptions}
               allRows={allRows}
               variables={whenVariables}
-              isSaving={savingCommand !== null}
+              isSaving={newBinding === "saving" || savingCommand !== null}
               onSave={(input) => saveKeybinding(input, true)}
               onCancel={cancelAdd}
             />
