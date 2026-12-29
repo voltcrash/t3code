@@ -10,6 +10,7 @@ import {
   ChevronUpIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   applyThemeColorPreview,
   THEME_COLOR_ROLES,
@@ -363,6 +364,7 @@ export function ThemeEditorPanel({
   const isEditing = editingTheme !== null;
   const sourceTheme = editingTheme ?? seedTheme ?? null;
   const [name, setName] = useState("");
+  const nameInput = useRef<HTMLInputElement>(null);
   const [activeAppearance, setActiveAppearance] = useState<ThemeAppearance>(initialAppearance);
   const [isAdvanced, setIsAdvanced] = useState(false);
   const [colorsByAppearance, setColorsByAppearance] = useState<ThemeEditorColorsByAppearance>(() =>
@@ -994,6 +996,7 @@ export function ThemeEditorPanel({
       </span>
       <Input
         autoFocus
+        ref={nameInput}
         size="sm"
         onChange={(event) => {
           setName(event.currentTarget.value);
@@ -1327,7 +1330,10 @@ export function ThemeEditorPanel({
           aria-label={isMinimized ? gt`Expand the theme editor` : gt`Minimize the theme editor`}
           size="icon-xs"
           variant="ghost"
-          onClick={() => setIsMinimized(!isMinimized)}
+          onClick={() => {
+            flushSync(() => setIsMinimized(!isMinimized));
+            if (isMinimized) nameInput.current?.focus();
+          }}
         >
           {isMinimized ? <ChevronUpIcon /> : <ChevronDownIcon />}
         </Button>
@@ -1341,8 +1347,9 @@ export function ThemeEditorPanel({
         </Button>
       </div>
 
-      {isMinimized ? null : (
-        <>
+      {/* Keep the editing session's native undo history through minimize and CSS collapse. */}
+      {open ? (
+        <div className={isMinimized ? "hidden" : "contents"}>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-3 pl-3 pr-1.5">
             {renderNameField()}
             {error ? (
@@ -1365,17 +1372,15 @@ export function ThemeEditorPanel({
                 {cssOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
                 <T>Custom CSS</T>
               </Button>
-              {cssOpen ? (
-                <>
-                  <p className="text-xs text-muted-foreground">
-                    <T>
-                      Saved with this theme and included when you export it. Web and desktop only.
-                      Rules that load remote files are ignored.
-                    </T>
-                  </p>
-                  <ThemeCssEditor value={css} onChange={setCss} />
-                </>
-              ) : null}
+              <div hidden={!cssOpen} className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  <T>
+                    Saved with this theme and included when you export it. Web and desktop only.
+                    Rules that load remote files are ignored.
+                  </T>
+                </p>
+                <ThemeCssEditor value={css} onChange={setCss} />
+              </div>
             </div>
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2">
@@ -1421,8 +1426,8 @@ export function ThemeEditorPanel({
               <path d="M7 1 1 7M7 4.5 4.5 7" />
             </svg>
           </div>
-        </>
-      )}
+        </div>
+      ) : null}
     </div>
   );
 }
