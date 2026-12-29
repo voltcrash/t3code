@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 
 import { BROWSER_DEVICE_TOOLBAR_HEIGHT, resizeFreeformViewport } from "./browserViewportLayout";
@@ -37,6 +38,7 @@ const SELECT_ITEMS = [
 ];
 
 interface Props {
+  readonly runtimeTabId?: string;
   readonly setting: Exclude<PreviewViewportSetting, { readonly _tag: "fill" }>;
   readonly width: number;
   readonly aspectRatio: number | null;
@@ -45,6 +47,7 @@ interface Props {
 }
 
 export function BrowserDeviceToolbar({
+  runtimeTabId = "local",
   setting,
   width,
   aspectRatio,
@@ -53,12 +56,15 @@ export function BrowserDeviceToolbar({
 }: Props) {
   const gt = useGT();
   const m = useMessages();
-  const [pending, setPending] = useState(false);
-  const [customSize, setCustomSize] = useState<{
+  const [pendingTabs, setPendingTabs] = useState<readonly string[]>([]);
+  const pending = pendingTabs.includes(runtimeTabId);
+  const [draft, setDraft] = useState<{
+    readonly tabId: string;
     readonly width: string;
     readonly height: string;
     readonly axis?: "width" | "height";
   } | null>(null);
+  const customSize = draft?.tabId === runtimeTabId ? draft : null;
   const presentedSize = customSize ?? {
     width: String(setting.width),
     height: String(setting.height),
@@ -89,30 +95,38 @@ export function BrowserDeviceToolbar({
     typedHeight <= PREVIEW_VIEWPORT_MAX_DIMENSION &&
     customWidth * customHeight <= PREVIEW_VIEWPORT_MAX_AREA;
 
+  const clearDraft = () =>
+    setDraft((current) => (current?.tabId === runtimeTabId ? null : current));
+  const commitRatio = useStableCallback((tabId: string, ratio: number | null) => {
+    if (tabId === runtimeTabId) onAspectRatioChange(ratio);
+  });
+
   const apply = (next: PreviewViewportSetting, nextAspectRatio = aspectRatio) => {
-    setPending(true);
-    void commitViewportAndAspectRatio(next, nextAspectRatio, onChange, onAspectRatioChange).then(
-      () => {
-        setPending(false);
-        setCustomSize(null);
-      },
-      () => setPending(false),
-    );
+    setPendingTabs((tabs) => [...tabs, runtimeTabId]);
+    const finish = () => setPendingTabs((tabs) => tabs.filter((id) => id !== runtimeTabId));
+    void commitViewportAndAspectRatio(next, nextAspectRatio, onChange, (ratio) =>
+      commitRatio(runtimeTabId, ratio),
+    ).then(() => {
+      finish();
+      clearDraft();
+    }, finish);
   };
 
   const applyCustomSize = () => {
     // Disabling the focused input mid-commit blurs it; a second commit would undo the first's lock.
     if (pending) return;
     if (!customValid || (customWidth === setting.width && customHeight === setting.height)) {
-      setCustomSize(null);
+      clearDraft();
       return;
     }
     apply({ _tag: "freeform", width: customWidth, height: customHeight });
   };
 
   const updateCustomDimension = (axis: "width" | "height", value: string) => {
-    setCustomSize((current) => {
+    setDraft((previous) => {
+      const current = previous?.tabId === runtimeTabId ? previous : null;
       const next = {
+        tabId: runtimeTabId,
         width: axis === "width" ? value : (current?.width ?? String(setting.width)),
         height: axis === "height" ? value : (current?.height ?? String(setting.height)),
         axis,

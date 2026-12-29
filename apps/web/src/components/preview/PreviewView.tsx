@@ -1149,6 +1149,7 @@ export function PreviewView({
             {viewport._tag !== "fill" && !showEmptyState && !isUnreachable ? (
               <div className="absolute inset-x-0 top-0 z-10">
                 <BrowserDeviceToolbar
+                  runtimeTabId={runtimeTabId}
                   setting={viewport}
                   width={serverToolbarWidth}
                   aspectRatio={serverLockedAspectRatio}
