@@ -7,7 +7,12 @@ import { buttonVariants } from "./button";
 import { renderClosingPositioner } from "./closing-positioner";
 import { Input, type InputProps } from "./input";
 import { Spinner } from "./spinner";
-import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
+import {
+  guardPopupKeyRepeat,
+  OpenPopupRegistration,
+  PopupActionsProvider,
+  usePopupActionsRef,
+} from "./open-popups";
 import { usePortalContainer } from "./portal-container";
 
 function Menu<Payload>(props: MenuPrimitive.Root.Props<Payload>) {
@@ -21,7 +26,12 @@ function Menu<Payload>(props: MenuPrimitive.Root.Props<Payload>) {
 
 function MenuTrigger({ className, children, ...props }: MenuPrimitive.Trigger.Props) {
   return (
-    <MenuPrimitive.Trigger className={className} data-slot="menu-trigger" {...props}>
+    <MenuPrimitive.Trigger
+      className={className}
+      data-slot="menu-trigger"
+      {...props}
+      onKeyDownCapture={guardPopupKeyRepeat(props.onKeyDownCapture)}
+    >
       {children}
     </MenuPrimitive.Trigger>
   );
@@ -76,6 +86,7 @@ function MenuPopup({
           )}
           data-slot="menu-popup"
           {...props}
+          onKeyDownCapture={guardPopupKeyRepeat(props.onKeyDownCapture)}
         >
           <div className="max-h-(--available-height) w-full overflow-y-auto p-1">{children}</div>
         </MenuPrimitive.Popup>

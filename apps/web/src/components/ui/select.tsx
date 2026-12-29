@@ -7,6 +7,7 @@ import type * as React from "react";
 
 import { cn } from "~/lib/utils";
 import {
+  guardPopupKeyRepeat,
   OpenPopupRegistration,
   PopupActionsProvider,
   renderWithCloseOnBack,
@@ -65,6 +66,7 @@ function SelectTrigger({
       className={cn(selectTriggerVariants({ size, variant }), className)}
       data-slot="select-trigger"
       {...props}
+      onKeyDownCapture={guardPopupKeyRepeat(props.onKeyDownCapture)}
     >
       {children}
       <SelectPrimitive.Icon data-slot="select-icon">
@@ -150,6 +152,7 @@ function SelectPopup({
           className="origin-(--transform-origin) rounded-lg text-foreground outline-none [-webkit-app-region:no-drag]"
           data-slot="select-popup"
           {...props}
+          onKeyDownCapture={guardPopupKeyRepeat(props.onKeyDownCapture)}
         >
           <SelectPrimitive.ScrollUpArrow
             className="top-0 z-50 flex h-6 w-full cursor-default items-center justify-center before:pointer-events-none before:absolute before:inset-x-px before:top-px before:h-[200%] before:rounded-t-[calc(var(--radius-lg)-1px)] before:bg-linear-to-b before:from-50% before:from-popover"

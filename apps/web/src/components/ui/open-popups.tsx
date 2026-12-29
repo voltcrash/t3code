@@ -1,5 +1,6 @@
 import {
   type ComponentProps,
+  type KeyboardEvent,
   createContext,
   type RefObject,
   use,
@@ -36,6 +37,26 @@ export function usePopupActionsRef<Actions extends { close: () => void }>(
 ): RefObject<Actions | null> {
   const localActionsRef = useRef<Actions | null>(null);
   return actionsRef ?? localActionsRef;
+}
+
+// Opening and closing moves focus between trigger and item. A held key must not act on the new focus.
+export function guardPopupKeyRepeat<E extends KeyboardEvent<HTMLElement>>(
+  handler?: (event: E) => void,
+) {
+  return (event: E) => {
+    if (
+      event.repeat &&
+      (event.key === "Enter" || event.key === " " || event.key === "Escape") &&
+      (event.target === event.currentTarget ||
+        (event.target instanceof Element &&
+          event.target.matches('[role^="menuitem"],[role="option"]')))
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    handler?.(event);
+  };
 }
 
 export const PopupActionsProvider = PopupActionsContext;
