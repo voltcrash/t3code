@@ -4,7 +4,10 @@ import {
   composerModelMentionsToPlainText,
 } from "@t3tools/client-runtime/composer-model-mentions";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
-import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  isAtomCommandInterrupted,
+} from "@t3tools/client-runtime/state/runtime";
 import { queuedRunMoves } from "@t3tools/client-runtime/state/thread-workflows";
 import {
   resolveUserMessagePresentation,
@@ -56,6 +59,7 @@ import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { showAlert } from "../../ui/uikit.ts";
 import { useMentionedModels } from "./mentionLinks.ts";
 import { useMissingWorkspace } from "./useThreadWorkspace.ts";
 
@@ -187,9 +191,14 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
           ? await removeQueuedRun(target, runId)
           : await sendQueuedRunNow(target, runId);
     setBusyRunId(null);
-    if (action !== "remove" && result?._tag === "Failure") {
+    if (result?._tag === "Failure") {
       const reason = atomCommandFailureMessage(result, mNow);
-      setFailure({ reason, move: beforeRunId !== undefined });
+      if (action === "remove") {
+        if (!isAtomCommandInterrupted(result))
+          void showAlert(mNow(msg("Could not cancel the run")), reason);
+      } else {
+        setFailure({ reason, move: beforeRunId !== undefined });
+      }
     }
   };
 

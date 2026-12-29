@@ -1,5 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  atomCommandFailureMessage,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
@@ -273,11 +274,18 @@ export function QueuedRunsControl({
 
   const remove = async (runId: RunId) => {
     setBusyRunId(runId);
-    await cancel({
+    const result = await cancel({
       environmentId: props.environmentId,
       input: { threadId: props.threadId, runId },
     });
     setBusyRunId(null);
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      toastManager.add({
+        type: "error",
+        title: messages(msg("Could not cancel the run")),
+        description: atomCommandFailureMessage(result, messages),
+      });
+    }
   };
 
   const collapsible = items.length > QUEUE_VISIBLE_ROWS;

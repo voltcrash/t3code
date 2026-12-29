@@ -255,12 +255,14 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
               : null;
     busyRef.current = false;
     setBusyRunId(null);
-    if (action !== "remove" && result?._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+    if (result?._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
       Dialog.alert(
-        beforeRunId !== undefined
-          ? m(msg("Could not save the queued message"))
-          : m(msg("Could not send queued message")),
+        action === "remove"
+          ? m(msg("Could not cancel the run"))
+          : beforeRunId !== undefined
+            ? m(msg("Could not save the queued message"))
+            : m(msg("Could not send queued message")),
         errorDisplayMessage(error, m) ?? m(msg("Try again.")),
       );
     }
