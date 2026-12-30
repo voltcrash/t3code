@@ -44,7 +44,6 @@ import { filterFilesystemBrowseEntries } from "@t3tools/client-runtime/state/fil
 import { type ReactNode } from "react";
 import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
-import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import type { Project, SidebarThreadSummary, Thread } from "../types";
 
 export const RECENT_THREAD_LIMIT = 12;
@@ -545,10 +544,7 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
         title: thread.title,
         description,
         descriptionBelow: true,
-        timestamp: formatRelativeTimeLabel(
-          resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
-          resolve,
-        ),
+        timestamp: resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
         icon: input.icon,
       },
       leadingContent ? { titleLeadingContent: leadingContent } : {},
