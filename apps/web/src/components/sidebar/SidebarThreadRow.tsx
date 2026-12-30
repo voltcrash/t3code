@@ -87,7 +87,8 @@ import {
   useEnvironmentScope,
   useEnvironmentScopeDenied,
 } from "../../state/session";
-import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { useRelativeTimeElapsedMs } from "../../hooks/useRelativeTimeState";
+import { formatCompactRelativeElapsed } from "@t3tools/client-runtime/relative-time";
 import { parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -200,14 +201,10 @@ function PendingSyncLabel() {
   );
 }
 
-// Subscribes to the minute tick itself, so only the label re-renders each
-// minute. The minute is passed as the clock so it is the formatter's input.
 export function RelativeTimeLabel(props: { timestamp: string | null }) {
-  const nowMinute = useNowMinute();
+  const elapsedMs = useRelativeTimeElapsedMs(props.timestamp);
   const m = useMessages();
-  return props.timestamp === null
-    ? null
-    : formatCompactRelativeTime(props.timestamp, m, Date.parse(`${nowMinute}:00.000Z`));
+  return elapsedMs === null ? null : formatCompactRelativeElapsed(elapsedMs, m);
 }
 
 export function SnoozeWakeLabel(props: { snoozedUntil: string }) {
