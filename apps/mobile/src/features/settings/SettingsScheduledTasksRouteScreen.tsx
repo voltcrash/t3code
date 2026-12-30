@@ -1775,7 +1775,13 @@ function EnvironmentTasks({
                 },
                 ...(task.schedule.type === "webhook"
                   ? []
-                  : [{ id: "run", title: gt`Run now`, attributes: { disabled: !canOperate } }]),
+                  : [
+                      {
+                        id: "run",
+                        title: gt`Run now`,
+                        attributes: { disabled: !canOperate || task.lastRunStatus === "running" },
+                      },
+                    ]),
                 {
                   id: "delete",
                   title: gt`Delete`,

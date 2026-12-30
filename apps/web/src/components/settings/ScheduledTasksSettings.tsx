@@ -1120,7 +1120,10 @@ function ScheduledTaskRow({
                   <T>Deliveries</T>
                 </MenuItem>
               ) : (
-                <MenuItem onClick={() => void act("run")}>
+                <MenuItem
+                  disabled={task.lastRunStatus === "running"}
+                  onClick={() => void act("run")}
+                >
                   <PlayIcon />
                   <T>Run now</T>
                 </MenuItem>

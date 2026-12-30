@@ -269,7 +269,13 @@ function EnvironmentTasks(props: { readonly target: SettingsTarget; readonly now
               },
               ...(task.schedule.type === "webhook"
                 ? []
-                : [{ id: "run", title: m(msg("Run now")), disabled: !canOperate }]),
+                : [
+                    {
+                      id: "run",
+                      title: m(msg("Run now")),
+                      disabled: !canOperate || task.lastRunStatus === "running",
+                    },
+                  ]),
               { id: "delete", title: m(msg("Delete")), destructive: true, disabled: !canOperate },
             ]}
             onSelect={(id) => {
