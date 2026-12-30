@@ -18,7 +18,6 @@ import type {
 import {
   FILL_PREVIEW_VIEWPORT,
   DEFAULT_PREVIEW_ZOOM_FACTOR,
-  PREVIEW_ZOOM_LEVELS,
   type PreviewAdjustInput,
 } from "@t3tools/contracts/preview";
 import { previewStreamDownloadUrl } from "@t3tools/client-runtime/preview/server-browser-stream";
@@ -447,17 +446,8 @@ export function PreviewView({
 
   const serverZoomFactor = snapshot?.zoomFactor ?? DEFAULT_PREVIEW_ZOOM_FACTOR;
   const stepServerZoom = (direction: -1 | 0 | 1) => {
-    const index = PREVIEW_ZOOM_LEVELS.indexOf(serverZoomFactor);
-    const next =
-      direction === 0
-        ? DEFAULT_PREVIEW_ZOOM_FACTOR
-        : PREVIEW_ZOOM_LEVELS[
-            Math.min(
-              Math.max((index < 0 ? 7 : index) + direction, 0),
-              PREVIEW_ZOOM_LEVELS.length - 1,
-            )
-          ]!;
-    if (next !== serverZoomFactor) void adjustServerTab({ zoomFactor: next });
+    if (runtimeTabId)
+      previewEnvironment.stepZoom(runtimeTabId, serverZoomFactor, direction, adjustServerTab);
   };
 
   const canFindInPage =

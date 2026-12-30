@@ -5,7 +5,6 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   DEFAULT_PREVIEW_ZOOM_FACTOR,
   FILL_PREVIEW_VIEWPORT,
-  PREVIEW_ZOOM_LEVELS,
   type PreviewAdjustInput,
   type PreviewSessionSnapshot,
   type PreviewViewportSetting,
@@ -76,11 +75,6 @@ export function BrowserTabMenu({
   const target = { threadId: tab.threadId as PreviewAdjustInput["threadId"], tabId: tab.tabId };
   const colorScheme = tab.colorScheme ?? "system";
   const zoomFactor = tab.zoomFactor ?? DEFAULT_PREVIEW_ZOOM_FACTOR;
-  const zoomIndex = PREVIEW_ZOOM_LEVELS.indexOf(zoomFactor);
-  const zoomTo = (step: -1 | 1) =>
-    PREVIEW_ZOOM_LEVELS[
-      Math.min(Math.max((zoomIndex < 0 ? 7 : zoomIndex) + step, 0), PREVIEW_ZOOM_LEVELS.length - 1)
-    ]!;
   const viewportId =
     tab.viewport === undefined || tab.viewport._tag === "fill"
       ? "fill"
@@ -170,9 +164,14 @@ export function BrowserTabMenu({
     if (id === "paste") return onPaste?.();
     if (id === "release-control") return onReleaseControl?.();
     if (id === "hard-reload") return void run({ hardReload: true });
-    if (id === "zoom:in") return void run({ zoomFactor: zoomTo(1) });
-    if (id === "zoom:out") return void run({ zoomFactor: zoomTo(-1) });
-    if (id === "zoom:reset") return void run({ zoomFactor: DEFAULT_PREVIEW_ZOOM_FACTOR });
+    if (id === "zoom:in" || id === "zoom:out" || id === "zoom:reset") {
+      return previewEnvironment.stepZoom(
+        JSON.stringify([environmentId, tab.threadId, tab.tabId]),
+        zoomFactor,
+        id === "zoom:in" ? 1 : id === "zoom:out" ? -1 : 0,
+        run,
+      );
+    }
     if (id === "clear:cookies") return void run({ clear: "cookies" });
     if (id === "clear:cache") return void run({ clear: "cache" });
     if (id.startsWith("appearance:")) {

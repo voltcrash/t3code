@@ -1,5 +1,10 @@
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { HtmlPreviewColor } from "@t3tools/contracts/preview";
+import {
+  HtmlPreviewColor,
+  DEFAULT_PREVIEW_ZOOM_FACTOR,
+  PREVIEW_ZOOM_LEVELS,
+  type PreviewZoomFactor,
+} from "@t3tools/contracts/preview";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import type { HtmlRenderTheme } from "@t3tools/shared/htmlRender";
 import * as Schema from "effect/Schema";
@@ -21,6 +26,8 @@ export function createPreviewEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
 ) {
   const lifecycleScheduler = createAtomCommandScheduler();
+  // Adjust commands run in order, but another zoom step can arrive before the snapshot catches up.
+  const pendingZoom = new Map<string, { factor: PreviewZoomFactor }>();
   const statusScheduler = createAtomCommandScheduler();
   const htmlPreviewTheme = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
     label: "environment-data:preview:html-theme",
@@ -81,6 +88,24 @@ export function createPreviewEnvironmentAtoms<R, E>(
       scheduler: lifecycleScheduler,
       concurrency: lifecycleConcurrency,
     }),
+    stepZoom(
+      tabKey: string,
+      shown: PreviewZoomFactor,
+      step: -1 | 0 | 1,
+      adjust: (change: { zoomFactor: PreviewZoomFactor }) => Promise<void>,
+    ) {
+      const current = pendingZoom.get(tabKey)?.factor ?? shown;
+      const next =
+        step === 0
+          ? DEFAULT_PREVIEW_ZOOM_FACTOR
+          : PREVIEW_ZOOM_LEVELS[PREVIEW_ZOOM_LEVELS.indexOf(current) + step];
+      if (next === undefined || next === current) return;
+      const pending = { factor: next };
+      pendingZoom.set(tabKey, pending);
+      void adjust({ zoomFactor: next }).finally(() => {
+        if (pendingZoom.get(tabKey) === pending) pendingZoom.delete(tabKey);
+      });
+    },
     adjust: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:preview:adjust",
       tag: WS_METHODS.previewAdjust,
