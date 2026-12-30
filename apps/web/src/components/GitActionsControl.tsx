@@ -1,3 +1,4 @@
+import { excludeAllCommitFiles } from "@t3tools/client-runtime/state/vcs";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { sourceControlInstallHintText } from "@t3tools/client-runtime/contract-labels";
 import { mSource, msg, T, useGT, useMessages, Var, select } from "gt-react";
@@ -1980,7 +1981,9 @@ function CheckoutGitActionsControl({
                         indeterminate={!allSelected && !noneSelected}
                         onCheckedChange={() => {
                           setExcludedFiles(
-                            allSelected ? new Set(allFiles.map((f) => f.path)) : new Set(),
+                            allSelected
+                              ? excludeAllCommitFiles(excludedFiles, allFiles)
+                              : new Set(),
                           );
                         }}
                       />

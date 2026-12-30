@@ -7,6 +7,14 @@ import { type ChangeRequestTerminology, sourceControlClients } from "../sourceCo
 import { mSource, msg, select, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 
+export function excludeAllCommitFiles(
+  excluded: ReadonlySet<string>,
+  files: VcsStatusResult["workingTree"]["files"],
+) {
+  // An excluded file can leave the list during a stash and return later.
+  return new Set([...excluded, ...files.map((file) => file.path)]);
+}
+
 export type GitActionIconName = "commit" | "push" | "pr";
 
 export type GitDialogAction = "commit" | "push" | "create_pr";

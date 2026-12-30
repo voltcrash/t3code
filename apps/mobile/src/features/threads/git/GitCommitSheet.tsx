@@ -1,3 +1,4 @@
+import { excludeAllCommitFiles } from "@t3tools/client-runtime/state/vcs";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
 import { FitSheet } from "../../../components/ui/FitSheet";
@@ -260,9 +261,7 @@ export function GitCommitSheet(props: GitCommitSheetProps) {
               tone="text"
               onPress={() =>
                 setExcludedFiles(
-                  allSelected
-                    ? new Set([...excludedFiles, ...allFiles.map((file) => file.path)])
-                    : new Set(),
+                  allSelected ? excludeAllCommitFiles(excludedFiles, allFiles) : new Set(),
                 )
               }
             />

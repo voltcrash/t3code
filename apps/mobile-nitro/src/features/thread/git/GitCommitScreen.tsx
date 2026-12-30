@@ -1,3 +1,4 @@
+import { excludeAllCommitFiles } from "@t3tools/client-runtime/state/vcs";
 import { useAtomValue } from "@effect/atom-react";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -247,7 +248,7 @@ export function GitCommitScreen() {
                 tone="text"
                 compact
                 onPress={() =>
-                  setExcluded(allSelected ? new Set(files.map((file) => file.path)) : new Set())
+                  setExcluded(allSelected ? excludeAllCommitFiles(excluded, files) : new Set())
                 }
               />
             ) : null}
