@@ -82,7 +82,15 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
 
   const selection = resolveWorktreeRepositorySelection({ choices, chosen: effective }, messages);
   const selected = new Set(selection.selected);
-  const choose = (paths: ReadonlyArray<string>) => {
+  const choose = (items: readonly WorktreeRepositoryChoice[], checked: boolean) => {
+    const next = new Set(selected);
+    for (const { repositoryPath } of items) {
+      if (checked) next.add(repositoryPath);
+      else next.delete(repositoryPath);
+    }
+    const paths = choices.flatMap(({ repositoryPath }) =>
+      next.has(repositoryPath) ? [repositoryPath] : [],
+    );
     setDraftThreadContext(props.draftTarget, { worktreeRepositories: paths });
     rememberWorktreeRepositories(props.project, paths);
   };
@@ -91,6 +99,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
     normalizedFilter === ""
       ? choices
       : choices.filter((choice) => matchesFilter(choice, normalizedFilter));
+  const visibleSelected = visible.filter((choice) => selected.has(choice.repositoryPath)).length;
   const filterable = choices.length > FILTER_ABOVE_CHOICES;
   // Base UI focuses a Menu.List on click open; keep small menus without a filter as they were.
   const Items = filterable ? MenuPrimitive.List : Fragment;
@@ -138,19 +147,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
                 key={choice.repositoryPath}
                 checked={selected.has(choice.repositoryPath)}
                 closeOnClick={false}
-                onCheckedChange={(next) =>
-                  choose(
-                    choices.flatMap((candidate) =>
-                      (
-                        candidate.repositoryPath === choice.repositoryPath
-                          ? next
-                          : selected.has(candidate.repositoryPath)
-                      )
-                        ? [candidate.repositoryPath]
-                        : [],
-                    ),
-                  )
-                }
+                onCheckedChange={(next) => choose([choice], next)}
               >
                 <span className="flex min-w-0 items-baseline gap-2">
                   <MenuItemLabel dir={textDirection(choice.name)}>{choice.name}</MenuItemLabel>
@@ -186,15 +183,15 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
           <MenuSeparator />
           <MenuItem
             closeOnClick={false}
-            disabled={selected.size === choices.length}
-            onClick={() => choose(choices.map((choice) => choice.repositoryPath))}
+            disabled={visibleSelected === visible.length}
+            onClick={() => choose(visible, true)}
           >
             <T>Select all</T>
           </MenuItem>
           <MenuItem
             closeOnClick={false}
-            disabled={chosen !== undefined && selected.size === 0}
-            onClick={() => choose([])}
+            disabled={visibleSelected === 0 && (normalizedFilter !== "" || chosen !== undefined)}
+            onClick={() => choose(visible, false)}
           >
             <T>Select none</T>
           </MenuItem>
