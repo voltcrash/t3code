@@ -7131,10 +7131,13 @@ function applyClaudeTaskTool(
   ) {
     return undefined;
   }
-  const id = claudeTaskString(input, "taskId") ?? claudeTaskString(result, "taskId");
+  // PreToolUse hooks can change the requested task or status before Claude applies it.
+  const id = claudeTaskString(result, "taskId") ?? claudeTaskString(input, "taskId");
   const task = id === undefined ? undefined : tasks.get(id);
   if (id === undefined || task === undefined) return undefined;
-  const nativeStatus = claudeTaskField(input, "status");
+  const nativeStatus =
+    claudeTaskString(claudeTaskField(result, "statusChange"), "to") ??
+    claudeTaskField(input, "status");
   if (nativeStatus === "deleted") {
     const next = new Map(tasks);
     next.delete(id);

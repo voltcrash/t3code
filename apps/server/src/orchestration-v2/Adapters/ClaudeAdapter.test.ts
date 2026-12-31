@@ -9120,6 +9120,41 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       }).pipe(Effect.provide(layerAdapterTest)),
   );
 
+  it.effect(
+    "shows the task and status Claude actually updated after a hook changed the input",
+    () =>
+      Effect.gen(function* () {
+        const h = yield* makeClaudeHarness();
+        yield* h.startTurn("Update the plan.");
+        yield* emitTaskCall(h, {
+          name: "TaskList",
+          input: {},
+          output: {
+            tasks: [
+              { id: "1", subject: "Build", status: "pending", blockedBy: [] },
+              { id: "2", subject: "Test", status: "pending", blockedBy: [] },
+            ],
+          },
+        });
+        yield* emitTaskCall(h, {
+          name: "TaskUpdate",
+          input: { taskId: "1", status: "completed" },
+          output: {
+            success: true,
+            taskId: "2",
+            updatedFields: ["status"],
+            statusChange: { from: "pending", to: "in_progress" },
+          },
+        });
+        yield* h.finishTurn();
+        const plan = h.harness.eventsOf("plan.updated").at(-1)?.plan;
+        assert.deepEqual(plan?.kind === "todo_list" ? plan.steps : undefined, [
+          { id: "task-1", text: "Build", status: "pending" },
+          { id: "task-2", text: "Test", status: "running" },
+        ]);
+      }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   it.effect.each(["thread", "session"] as const)(
     "recovers persisted tasks from the %s store on first TaskUpdate after restart",
     (store) =>
