@@ -146,7 +146,11 @@ import {
 import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { separateModelSeed, useScopedModelDisabledReason } from "./useScopedModelAvailability";
-import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
+import {
+  useScopedSettings,
+  useScopedSettingsMixed,
+  useUpdateScopedSettings,
+} from "./useScopedSettings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const OFF = "off";
@@ -598,7 +602,8 @@ function CleanupModelRow() {
   const textGenerationProviders = targets.providers;
   const instanceEntries = targets.entries;
   const hasProvider = instanceEntries.some((entry) => entry.enabled && entry.isAvailable);
-  const dedicated = settings.speechPostProcessingModelSelection !== null;
+  const mixed = useScopedSettingsMixed(["speechPostProcessingModelSelection"]);
+  const dedicated = !mixed && settings.speechPostProcessingModelSelection !== null;
   const selection = resolveAppModelSelectionState(
     {
       ...settings,
@@ -682,6 +687,7 @@ function CleanupModelRow() {
               </>
             ) : null}
             <Switch
+              mixed={mixed}
               checked={dedicated}
               disabled={!dedicated && !hasProvider}
               onCheckedChange={(checked) =>

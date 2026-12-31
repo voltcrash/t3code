@@ -2485,7 +2485,7 @@ export function ThreadsSettingsPanel() {
                         {
                           ...settings,
                           textGenerationModelSelection: pickModelSelection(
-                            textGenerationModelSelection,
+                            mixedTextGenerationModel ? null : textGenerationModelSelection,
                             instanceId,
                             model,
                             textGenerationModelInstanceEntries,
@@ -2497,7 +2497,7 @@ export function ThreadsSettingsPanel() {
                     });
                   }}
                 />
-                {textGenInstanceEntry ? (
+                {!mixedTextGenerationModel && textGenInstanceEntry ? (
                   <TraitsPicker
                     provider={textGenProvider}
                     models={textGenInstanceEntry?.models ?? []}
