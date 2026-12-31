@@ -120,6 +120,7 @@ export function makeQuitShortcutHandler(
       }).has("q");
     if (input.type === "keyUp") {
       if (isQ) {
+        isStillHeld = () => false;
         const shouldQuit = quitOnRelease;
         release(false, true);
         if (shouldQuit) options.quit();
@@ -139,10 +140,7 @@ export function makeQuitShortcutHandler(
       (options.platform === "darwin" ? input.control : input.meta) || input.alt || input.shift;
     // Some Macs deliver repeats as ordinary keydowns.
     const isRepeat =
-      modifierDown &&
-      !extraModifierDown &&
-      isQ &&
-      (input.isAutoRepeat || (mode === "hold" && holding && isStillHeld()));
+      modifierDown && !extraModifierDown && isQ && (input.isAutoRepeat || isStillHeld());
     if (isRepeat) {
       const now = performance.now();
       repeatCadenceMs = now - (lastRepeatAt === 0 ? heldSince : lastRepeatAt);

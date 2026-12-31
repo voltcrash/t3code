@@ -178,6 +178,14 @@ describe("makeQuitShortcutHandler", () => {
     expect(harness.quit).not.toHaveBeenCalled();
   });
 
+  it("does not count unflagged macOS repeats as a second quit press", async () => {
+    const harness = makeHarness({ mode: "double-click" });
+    await harness.send(makeInput({}));
+    await harness.holdFor(QUIT_DOUBLE_PRESS_MS * 2, { isAutoRepeat: false });
+    await harness.send(makeInput({ type: "keyUp" }));
+    expect(harness.quit).not.toHaveBeenCalled();
+  });
+
   it("quits immediately on a quick second press in double-click mode", async () => {
     const harness = makeHarness({ mode: "double-click" });
     await harness.send(makeInput({}));
