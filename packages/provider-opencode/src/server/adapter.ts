@@ -2455,7 +2455,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
                   },
                 ],
           );
-          const completed = todos.length > 0 && steps.every((step) => step.status === "completed");
+          const completed = steps.every((step) => step.status === "completed");
           yield* emitProviderEvent({
             type: "node.updated",
             driver: OPENCODE_PROVIDER,

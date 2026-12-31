@@ -2030,6 +2030,13 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
           assert.include(asstTexts(fx.harness, contTurnId), "HELD_DELTA");
           assert.include(asstTexts(fx.harness), "HELD_CHILD_OK");
           assert.isTrue(fx.harness.eventsOf("plan.updated").length > 0);
+          yield* fx.push({ type: "todo.updated", properties: { sessionID: "root", todos: [] } });
+          const cleared = yield* fx.harness.awaitEventOf(
+            "turn_item.updated",
+            ({ turnItem }) => turnItem.type === "todo_list" && turnItem.steps.length === 0,
+          );
+          assert.equal(cleared.turnItem.status, "completed");
+          assert.equal(fx.harness.eventsOf("plan.updated").at(-1)?.plan.status, "completed");
           assert.isTrue(fx.harness.turnItems().some((i) => i.type === "compaction"));
           for (const r of fx.harness.requests())
             yield* turn.respond(
