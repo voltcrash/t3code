@@ -1767,7 +1767,8 @@ export function acpToolCallDiffPatch(content: unknown): string | undefined {
       undefined,
       { context: 3, maxEditLength },
     );
-    if (structured === undefined || structured.hunks.length === 0) return [];
+    if (structured === undefined || (oldText !== undefined && structured.hunks.length === 0))
+      return [];
     const text = formatPatch(structured, FILE_HEADERS_ONLY);
     // ACP v1 marks a new file only by omitting oldText; parsers need Git's mode line to show it.
     return oldText === undefined

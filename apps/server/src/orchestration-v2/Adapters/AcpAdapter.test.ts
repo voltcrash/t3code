@@ -529,6 +529,9 @@ describe("acpToolCallDiffPatch", () => {
     const atLimit = anchor + "line\r\n".repeat(999) + "last";
     const over = anchor + "line\r\n".repeat(1000) + "last";
     const sibling = diff("/repo/other.ts", "a\n", "b\n");
+    const empty = diff("/repo/__init__.py", null, "");
+    assert.ok(acpToolCallDiffPatch([empty, sibling])?.includes("+++ /repo/__init__.py"));
+    assert.equal(acpToolCallDiffPatch([diff("/repo/existing", "", "")]), undefined);
     assert.ok(acpToolCallDiffPatch([diff("/repo/a.ts", anchor, atLimit)])?.includes("+last"));
     assert.ok(acpToolCallDiffPatch([diff("/repo/a.ts", atLimit, anchor)])?.includes("-last"));
     assert.equal(
