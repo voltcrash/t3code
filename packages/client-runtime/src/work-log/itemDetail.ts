@@ -674,13 +674,7 @@ export function turnItemOutputText(item: OrchestrationV2TurnItem): string | null
       return item.results?.length
         ? item.results
             .map((result) =>
-              [
-                result.title?.trim() || result.url,
-                result.title ? result.url : undefined,
-                result.snippet?.trim(),
-              ]
-                .filter(Boolean)
-                .join("\n"),
+              [result.title?.trim(), result.url, result.snippet?.trim()].filter(Boolean).join("\n"),
             )
             .join("\n\n")
         : null;
