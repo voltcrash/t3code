@@ -118,9 +118,10 @@ export function workspaceFolderName(workspaceRoot: string): string | null {
 }
 
 export function resolveEnvironmentProjectMatch(
-  projectsOnTarget: ReadonlyArray<EnvironmentProject>,
+  candidates: ReadonlyArray<EnvironmentProject>,
   selectedProject: EnvironmentProject | null,
 ): EnvironmentProject | null {
+  const projectsOnTarget = candidates.filter(isPickableProjectMember);
   const repositoryKey = selectedProject?.repositoryIdentity
     ? repositoryGroupingKeyOf(selectedProject.repositoryIdentity)
     : null;

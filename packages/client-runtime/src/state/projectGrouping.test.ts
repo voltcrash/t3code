@@ -554,6 +554,8 @@ describe("a new chat moving between machines", () => {
     expect(findSameRepositoryFolderProject(macRoot, onServer)).toBe(live);
     expect(findSameRepositoryFolderProject(macRoot, [retired, serverApp])).toBeUndefined();
     expect(moveTo(macRoot, "server", [macRoot, ...onServer])).toBe(live);
+    expect(moveTo(macRoot, "server", [macRoot, retired, serverApp])).toBe(serverApp);
+    expect(moveTo(macRoot, "server", [macRoot, retired])).toBeUndefined();
   });
 
   it("lists a started thread's machines by their first member", () => {

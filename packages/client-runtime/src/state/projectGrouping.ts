@@ -336,8 +336,8 @@ export function selectGroupProjectPerEnvironment<TProject extends EnvironmentPro
   for (const candidate of projects) {
     if (settled.has(candidate.environmentId)) continue;
     if (deriveLogicalProjectKeyFromSettings(candidate, settings) !== groupKey) continue;
-    const rank =
-      rankFolder === null ? 2 : isPickableProjectMember(candidate) ? rankFolder(candidate) : 0;
+    if (options.sameFolder && !isPickableProjectMember(candidate)) continue;
+    const rank = rankFolder === null ? 2 : rankFolder(candidate);
     const current = picked.get(candidate.environmentId);
     if (current === undefined || rank > current.rank) {
       picked.set(candidate.environmentId, { project: candidate, rank });

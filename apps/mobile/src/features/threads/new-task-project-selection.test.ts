@@ -135,6 +135,10 @@ describe("resolveEnvironmentProjectMatch", () => {
     expect(resolveEnvironmentProjectMatch([web, root], at("mine", "mac", "/work/t3code", ""))).toBe(
       root,
     );
+    const retired = { ...web, archivedAt: "2026-07-01T00:00:00.000Z" };
+    const selected = at("mine", "mac", "/work/t3code", "/apps/web");
+    expect(resolveEnvironmentProjectMatch([retired, root], selected)).toBe(root);
+    expect(resolveEnvironmentProjectMatch([retired], selected)).toBeNull();
     // Without that folder on the target, the repository's first project is still the match.
     expect(
       resolveEnvironmentProjectMatch([root], at("mine", "mac", "/work/t3code", "/apps/web")),
