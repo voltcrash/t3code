@@ -18,6 +18,8 @@ describe("resolveModifiedTerminalInput", () => {
     ["/", "\u001f"],
     ["6", "\u001e"],
     ["25\r", "25\r"],
+    ["cd src", "cd src"],
+    ["[main]", "[main]"],
   ])("sends ctrl+%j as %j", (data, expected) => {
     expect(resolveModifiedTerminalInput({ data, modifier: "ctrl", hostPlatform: "linux" })).toEqual(
       { kind: "write", data: expected },

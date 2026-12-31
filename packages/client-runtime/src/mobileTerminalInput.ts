@@ -15,23 +15,23 @@ type ModifiedTerminalInput =
 const UNSAFE_PASTE_BYTES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 
 function applyCtrlModifier(input: string): string {
-  const firstCharacter = input[0];
-  if (!firstCharacter) {
+  // A keyboard can commit a whole word in one input event.
+  if (input.length !== 1) {
     return input;
   }
 
-  const lowerCharacter = firstCharacter.toLowerCase();
+  const lowerCharacter = input.toLowerCase();
   if (lowerCharacter >= "a" && lowerCharacter <= "z") {
     return String.fromCharCode(lowerCharacter.charCodeAt(0) - 96);
   }
 
-  if (firstCharacter === "@" || firstCharacter === " ") return "\u0000";
-  if (firstCharacter === "[") return "\u001b";
-  if (firstCharacter === "\\") return "\u001c";
-  if (firstCharacter === "]") return "\u001d";
-  if (firstCharacter === "^") return "\u001e";
-  if (firstCharacter === "_" || input === "/") return "\u001f";
-  if (firstCharacter === "?") return "\u007f";
+  if (input === "@" || input === " ") return "\u0000";
+  if (input === "[") return "\u001b";
+  if (input === "\\") return "\u001c";
+  if (input === "]") return "\u001d";
+  if (input === "^") return "\u001e";
+  if (input === "_" || input === "/") return "\u001f";
+  if (input === "?") return "\u007f";
   // Terminals send these controls for digits too, such as Ctrl+6 to switch files in Vim.
   if (/^[2-8]$/.test(input)) {
     return "\u0000\u001b\u001c\u001d\u001e\u001f\u007f"[Number(input) - 2]!;
