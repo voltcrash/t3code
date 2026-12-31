@@ -42,6 +42,11 @@ describe("blankCodexQuestionFences", () => {
     expect(blankCodexQuestionFences(reply)).not.toContain(":::");
   });
 
+  it("recognizes a question after a fenced example inside a list", () => {
+    const reply = `- ~~~sh\n  npm test\n  ~~~\n\n${OPENER}\n${QUESTION}\n:::`;
+    expect(blankCodexQuestionFences(reply)).not.toContain(":::");
+  });
+
   it("is neither read aloud nor found in a reply", () => {
     const text = `${OPENER}\n\nHow often?\n\n:::`;
     expect(readAloudText(text, true)).toBe("How often?");

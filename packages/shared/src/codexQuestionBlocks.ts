@@ -1,20 +1,17 @@
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+
+const parser = unified().use(remarkParse);
 const OPENER = ":::question_for_user";
 const CLOSER = "\n:::";
 // What may follow the name on the opening line: `{recommend=1}`.
 const OPENER_REST = /^(?:\{[^{}\n]*\})?[ \t\r]*$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/gm;
 const isSpace = (code: number) => code === 32 || (code >= 9 && code <= 13);
 
 function endsInsideCodeFence(markdown: string): boolean {
-  let open: string | null = null;
-  for (const [, marker = "", info = ""] of markdown.matchAll(FENCE)) {
-    if (open === null) {
-      if (marker[0] === "~" || !info.includes("`")) open = marker;
-    } else if (marker[0] === open[0] && marker.length >= open.length && info.trim() === "") {
-      open = null;
-    }
-  }
-  return open !== null;
+  if (!markdown.includes("```") && !markdown.includes("~~~")) return false;
+  // Include the question marker so a closed block immediately before it ends in prose.
+  return parser.parse(markdown).children.at(-1)?.type === "code";
 }
 
 /**
@@ -34,7 +31,7 @@ export function blankCodexQuestionFences(markdown: string): string {
     // Another container's line in between means the last `:::` does not close this block.
     markdown.indexOf(CLOSER, openerEnd) !== closer ||
     !OPENER_REST.test(markdown.slice(opener + OPENER.length, openerEnd)) ||
-    endsInsideCodeFence(markdown.slice(0, opener))
+    endsInsideCodeFence(markdown.slice(0, opener + OPENER.length))
   ) {
     return markdown;
   }
