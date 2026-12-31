@@ -1875,7 +1875,7 @@ function acpBackendWebSearch(
     if (typeof url === "string" && url.trim().length > 0) urls.add(url.trim());
   }
   if (urls.size === 0) {
-    for (const match of textFromUnknown(rawOutput)?.matchAll(/https?:\/\/[^\s<>"]+/gu) ?? []) {
+    for (const match of textFromUnknown(rawOutput)?.matchAll(/https?:\/\/[^\s<>"`]+/gu) ?? []) {
       urls.add(trimCitationUrl(match[0]));
     }
   }

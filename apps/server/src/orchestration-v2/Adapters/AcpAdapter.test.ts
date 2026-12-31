@@ -2895,7 +2895,7 @@ describe("AcpAdapter", () => {
                 kind: "search",
                 rawInput: { query: "  top story on Hacker News today  " },
                 rawOutput:
-                  "Sources:\n<https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGYNzfz>.",
+                  "Sources:\n<https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGYNzfz>. See `https://example.org/docs`.",
               }),
               u.done("antigravity-run-search-web", {
                 title: "Running search_web",
@@ -3040,7 +3040,10 @@ describe("AcpAdapter", () => {
           "completed",
           "Web search: top story on Hacker News today",
           ["top story on Hacker News today"],
-          [{ url: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGYNzfz" }],
+          [
+            { url: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGYNzfz" },
+            { url: "https://example.org/docs" },
+          ],
         ],
         [
           "antigravity-run-search-web",
