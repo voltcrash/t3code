@@ -68,6 +68,10 @@ describe("cloneUrlForProtocol", () => {
       "git@ssh.dev.azure.com:v3/Fabrikam/Project1/fab_repo",
     ],
     [
+      "https://dev.azure.com/Fabrikam/DefaultCollection/_git/MyProject",
+      "git@ssh.dev.azure.com:v3/Fabrikam/MyProject/MyProject",
+    ],
+    [
       "https://dev.azure.com/Fabrikam/_git/MyProject",
       "git@ssh.dev.azure.com:v3/Fabrikam/MyProject/MyProject",
     ],

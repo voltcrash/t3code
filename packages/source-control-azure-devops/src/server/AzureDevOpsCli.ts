@@ -430,8 +430,9 @@ function scopeFromRemoteUrl(remote: string) {
       else {
         organization = /^([^.]+)\.visualstudio\.com$/u.exec(url.hostname)?.[1];
         if (!organization) return null;
-        if (parts[0]?.toLowerCase() === "defaultcollection") parts.shift();
       }
+      if ((legacy || parts.length === 3) && parts[0]?.toLowerCase() === "defaultcollection")
+        parts.shift();
       if (parts.length === 2 && parts[0] === "_git" && parts[1]) parts.unshift(parts[1]);
       if (parts.length !== 3 || parts[1] !== "_git") return null;
       parts.splice(1, 1);

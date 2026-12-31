@@ -98,7 +98,9 @@ export function cloneUrlForProtocol(url: string, protocol: CloneProtocol): strin
     return azure ? `https://dev.azure.com/${azure[1]}/${azure[2]}/_git/${azure[3]}` : null;
   }
   if (parsed.protocol === "https" && parsed.host.toLowerCase() === "dev.azure.com") {
-    const azure = /^([^/?#]+)\/(?:([^/?#]+)\/)?_git\/([^/?#]+)\/*$/.exec(parsed.path);
+    const azure = /^([^/?#]+)\/(?:([^/?#]+)\/)?_git\/([^/?#]+)\/*$/.exec(
+      parsed.path.replace(/^([^/]+\/)DefaultCollection\/(?=_git\/)/i, "$1"),
+    );
     return azure
       ? `git@ssh.dev.azure.com:v3/${azure[1]}/${azure[2] ?? azure[3]}/${azure[3]}`
       : null;
