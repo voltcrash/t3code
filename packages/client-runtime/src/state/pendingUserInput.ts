@@ -185,7 +185,8 @@ export function buildPendingUserInputAnswers(
     const draft = draftAnswers[question.id];
     const answer = resolvePendingUserInputAnswer(question, draft);
     if (answer === null) {
-      if (question.required === false && !draft?.attachmentsBlocked) continue;
+      if (question.required === false && !question.multiSelect && !draft?.attachmentsBlocked)
+        continue;
       return null;
     }
     entries.push([question.id, answer]);

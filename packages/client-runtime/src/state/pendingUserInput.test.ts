@@ -117,6 +117,22 @@ const compatQuestion = {
 } as const;
 
 describe("buildPendingUserInputAnswers", () => {
+  it("does not silently skip an optional question with too many or too few selections", () => {
+    const question = { ...nativeChoiceQuestion, multiSelect: true, required: false };
+    const limited = { ...question, maxSelections: 1 };
+    const first = togglePendingUserInputOptionSelection(limited, undefined, "second");
+    const both = togglePendingUserInputOptionSelection(limited, first, " first\t");
+
+    expect(buildPendingUserInputAnswers([limited], { result: both })).toBeNull();
+    expect(
+      buildPendingUserInputAnswers([{ ...question, minSelections: 2 }], { result: first }),
+    ).toBeNull();
+    expect(buildPendingUserInputAnswers([limited], {})).toEqual({ result: [] });
+    expect(buildPendingUserInputAnswers([limited], { result: first })).toEqual({
+      result: ["second"],
+    });
+  });
+
   it("returns a canonical answer map for complete prompts", () => {
     expect(
       buildPendingUserInputAnswers([singleSelectQuestion, compatQuestion], {
