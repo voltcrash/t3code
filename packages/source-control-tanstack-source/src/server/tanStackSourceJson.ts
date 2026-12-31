@@ -505,7 +505,10 @@ export function patchSections(patch: string): ReadonlyMap<string, string> {
   for (const [index, match] of starts.entries()) {
     const end = starts[index + 1]?.index ?? patch.length;
     const section = patch.slice(match.index, end);
-    sections.set(match[2]!, section.endsWith("\n") ? section : `${section}\n`);
+    // Git represents a type change as a deletion and a creation at the same path.
+    const path = match[2]!;
+    const previous = sections.get(path) ?? "";
+    sections.set(path, previous + (section.endsWith("\n") ? section : `${section}\n`));
   }
   return sections;
 }

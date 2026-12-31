@@ -93,6 +93,25 @@ describe("toReviewComment", () => {
 });
 
 describe("patchSections", () => {
+  it("keeps the deleted contents when a symlink replaces a regular file", () => {
+    const patch = [
+      "diff --git a/config b/config",
+      "deleted file mode 100644",
+      "--- a/config",
+      "+++ /dev/null",
+      "@@ -1 +0,0 @@",
+      "-old",
+      "diff --git a/config b/config",
+      "new file mode 120000",
+      "--- /dev/null",
+      "+++ b/config",
+      "@@ -0,0 +1 @@",
+      "+shared",
+      "",
+    ].join("\n");
+    expect(Json.patchSections(patch).get("config")).toBe(patch);
+  });
+
   it("splits a unified patch by the path each section changes", () => {
     const patch =
       "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n+b\rdiff --git a/c.ts b/c.ts\n" +
