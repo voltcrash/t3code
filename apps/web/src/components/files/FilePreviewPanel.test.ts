@@ -2054,7 +2054,7 @@ describe("document preview contents", () => {
     expect(book.chapters[0]?.title).toBe("Route North");
   });
 
-  it("leaves aria-hidden icon text out of EPUB contents titles", async () => {
+  it("leaves hidden text out of EPUB contents titles", async () => {
     // Material Symbols draws "menu_book" as an icon; the link's accessible name is "Chapter One".
     const archive = new JSZip()
       .file("META-INF/container.xml", '<container><rootfile full-path="book.opf"/></container>')
@@ -2068,7 +2068,7 @@ describe("document preview contents", () => {
       .file(
         "nav.xhtml",
         `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
-          <li><a href="a.xhtml"><span aria-hidden="true" class="icon">menu_book</span> Chapter One</a></li>
+          <li><a href="a.xhtml"><span aria-hidden="true" class="icon">menu_book</span><span hidden="hidden">Draft</span> Chapter One</a></li>
         </ol></nav></body></html>`,
       )
       .file("a.xhtml", "<html><body><p>First</p></body></html>");
@@ -2090,7 +2090,7 @@ describe("document preview contents", () => {
         "nav.xhtml",
         `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
           <li><a href="a.xhtml" aria-labelledby="r">Map</a></li>
-        </ol></nav><span id="r" aria-hidden="true">Route <b aria-hidden="true">North</b></span></body></html>`,
+        </ol></nav><span id="r" aria-hidden="true">Route <b aria-hidden="true"><i hidden="">North</i></b></span></body></html>`,
       )
       .file("a.xhtml", "<html><body><p>First</p></body></html>");
     const book = await openEpub(archive);

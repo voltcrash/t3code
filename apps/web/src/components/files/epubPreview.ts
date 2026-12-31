@@ -317,7 +317,8 @@ const plainMath = (node: XmlNode): boolean =>
   node.name === "#text" ||
   (/^(?:mn|mo|mi|mrow)$/.test(tagName(node)) && node.children.every(plainMath));
 
-const isAriaHidden = (node: XmlNode) => node.attrs["aria-hidden"]?.trim().toLowerCase() === "true";
+const isLabelHidden = (node: XmlNode) =>
+  node.attrs.hidden !== undefined || node.attrs["aria-hidden"]?.trim().toLowerCase() === "true";
 
 // MathML drops XML whitespace around each token; an authored no-break space still parts digits.
 const plainMathText = (node: XmlNode): string => {
@@ -326,11 +327,11 @@ const plainMathText = (node: XmlNode): string => {
       .split(/[ \t\r\n]+/)
       .filter(Boolean)
       .join(" ");
-  return isAriaHidden(node) ? "" : node.children.map(plainMathText).join("");
+  return isLabelHidden(node) ? "" : node.children.map(plainMathText).join("");
 };
 
 function navLabelText(node: XmlNode): string {
-  return isAriaHidden(node) ? "" : labelText(node);
+  return isLabelHidden(node) ? "" : labelText(node);
 }
 
 // An element that aria-labelledby references directly names the link even when it is aria-hidden.
@@ -432,11 +433,10 @@ function labelText(node: XmlNode): string {
 }
 
 // A hidden element that names a link is read whole, so the hidden parts inside it count too.
-const withoutAriaHidden = (node: XmlNode): XmlNode => ({
-  ...node,
-  attrs: { ...node.attrs, "aria-hidden": "false" },
-  children: node.children.map(withoutAriaHidden),
-});
+const revealLabel = (node: XmlNode): XmlNode => {
+  const { hidden: _hidden, "aria-hidden": _ariaHidden, ...attrs } = node.attrs;
+  return { ...node, attrs, children: node.children.map(revealLabel) };
+};
 
 // Resolve references once per navigation document, including labels after the table of contents.
 function navLinkTitles(root: XmlNode, links: XmlNode[]) {
@@ -447,13 +447,13 @@ function navLinkTitles(root: XmlNode, links: XmlNode[]) {
   const titles = new Map<string, string>();
   function visit(node: XmlNode, insideHidden: boolean) {
     if (omitted.has(tagName(node))) return;
-    const hidden = insideHidden || isAriaHidden(node) || node.attrs.hidden !== undefined;
+    const hidden = insideHidden || isLabelHidden(node);
     const id = node.attrs.id;
     if (id && requested.delete(id)) {
       // A referenced element names itself by its own aria-label before its contents.
       const title =
         normalizeTitleSpace(node.attrs["aria-label"] ?? "") ||
-        normalizeTitleSpace(labelText(hidden ? withoutAriaHidden(node) : node));
+        normalizeTitleSpace(labelText(hidden ? revealLabel(node) : node));
       if (title) titles.set(id, title.slice(0, 122));
     }
     if (requested.size) for (const child of node.children) visit(child, hidden);
