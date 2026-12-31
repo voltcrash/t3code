@@ -130,13 +130,19 @@ export function ttmlCaptions(root: XmlNode) {
   }
 
   const cues: string[] = [];
-  function captionText(node: XmlNode): string {
+  function captionText(node: XmlNode, space: string): string {
     if (node.name === "ttml:br") return "\n";
-    if (node.name === "#text") return node.text.replace(/\s+/g, " ");
+    if (node.name === "#text")
+      return space === "preserve"
+        ? node.text.replace(/\r\n?/g, "\n")
+        : node.text.replace(/\s+/g, " ");
     if (node.name !== "ttml:p" && node.name !== "ttml:span") return "";
-    return node.children.map(captionText).join("");
+    return node.children
+      .map((child) => captionText(child, child.attrs["xml:space"] ?? space))
+      .join("");
   }
-  function visit(node: XmlNode, start: number, end: number): number {
+  function visit(node: XmlNode, start: number, end: number, inheritedSpace = "default"): number {
+    const space = node.attrs["xml:space"] ?? inheritedSpace;
     const [offset, until, duration] = [node.attrs.begin, node.attrs.end, node.attrs.dur].map(
       (value) => (value === undefined ? null : captionTime(value)),
     );
@@ -145,7 +151,7 @@ export function ttmlCaptions(root: XmlNode) {
     const finish = Math.min(end, start + (until ?? Infinity), begin + (duration ?? Infinity));
     if (begin >= finish || cues.length >= 4096) return Math.min(end, begin);
     if (node.name === "ttml:p") {
-      const content = captionText(node)
+      const content = captionText(node, space)
         .split("\n")
         .map((line) => line.trim())
         .filter(Boolean);
@@ -163,7 +169,7 @@ export function ttmlCaptions(root: XmlNode) {
     let childrenEnd = begin;
     for (const child of node.children) {
       if (!ttmlContent.has(child.name)) continue;
-      const childEnd = visit(child, sequential ? childrenEnd : begin, finish);
+      const childEnd = visit(child, sequential ? childrenEnd : begin, finish, space);
       childrenEnd = Math.max(childrenEnd, childEnd);
     }
     return until === null && duration === null ? childrenEnd : finish;

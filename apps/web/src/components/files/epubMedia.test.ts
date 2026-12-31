@@ -43,3 +43,16 @@ it.each([
   `);
   expect(ttmlCaptions(captions)).toBe("");
 });
+
+it("keeps speaker lines in TTML captions with inherited xml:space", () => {
+  const captions = parseXml(`
+    <tt xmlns="http://www.w3.org/ns/ttml" xml:space="preserve">
+      <body><div><p begin="1s" end="2s">- Ready?
+- <span xml:space="default">Let's
+go.</span></p></div></body>
+    </tt>
+  `);
+  expect(ttmlCaptions(captions)).toBe(
+    "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n- Ready?\n- Let's go.\n",
+  );
+});
