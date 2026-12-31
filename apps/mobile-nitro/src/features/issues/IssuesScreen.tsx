@@ -9,6 +9,7 @@ import {
   issueOrder,
   issueProjectChoiceKey,
   issueProjectChoices,
+  issueSearchQuery,
   type IssueProjectFilter,
 } from "@t3tools/client-runtime/issue-list";
 import { issueKeyIncludesScope } from "@t3tools/client-runtime/issue-presentation";
@@ -297,7 +298,8 @@ export function IssuesScreen() {
   const [involvement, setInvolvement] = useState<IssueInvolvement>("all");
   const [project, setProject] = useState<IssueProjectFilter | null>(null);
   const [sort, setSort] = useState<IssueListSort>("updated");
-  const [query, setQuery] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const query = issueSearchQuery(searchText);
   const searchField = useSearchField();
   const [pulledKey, setPulledKey] = useState<string | null>(null);
 
@@ -506,7 +508,7 @@ export function IssuesScreen() {
         list="issue"
         matches={issueViewMatches}
         scope={{
-          query,
+          query: searchText,
           state,
           involvement,
           sort,
@@ -528,7 +530,7 @@ export function IssuesScreen() {
           setFilters({ labels: view.labels, assignee: view.assignee });
           const viewQuery = view.query.trim();
           searchField.setText(viewQuery);
-          setQuery(viewQuery);
+          setSearchText(viewQuery);
           resetPages();
         }}
       />
@@ -671,7 +673,7 @@ export function IssuesScreen() {
             placeholder: m(msg("Search issues")),
             field: searchField,
             onChange: (text) => {
-              setQuery(text.trim());
+              setSearchText(text.trim());
               resetPages();
             },
           }}
