@@ -7,6 +7,7 @@ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import { ProviderContinuationRequests } from "@t3tools/provider-core/server/ProviderContinuationRequests";
+import { sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 import * as Effect from "effect/Effect";
@@ -169,6 +170,34 @@ describe("copilotEnvironmentProvider", () => {
 
 describe("CopilotAdapter", () => {
   it.layer(COPILOT_TEST_LAYER)((it) => {
+    it.effect("keeps structured MCP results when Copilot omits the content blocks", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { harness, thread } = yield* open({
+            onSend: (session, message) => {
+              session.readPrompt(message);
+              session.emit("tool.execution_start", {
+                toolCallId: "send",
+                toolName: "send_to_user",
+                mcpServerName: "t3-code",
+              });
+              session.emit("tool.execution_complete", {
+                toolCallId: "send",
+                success: true,
+                result: { content: "Sent", structuredContent: { sentMessage: "Ready to review" } },
+              });
+              session.say("Done");
+              session.idle();
+            },
+          });
+          yield* thread.turn("Send an update");
+          const item = harness.turnItems().findLast((row) => row.type === "dynamic_tool");
+          assert.ok(item);
+          assert.equal(sentMessageFromToolItem(item), "Ready to review");
+        }),
+      ),
+    );
+
     it.effect("starts a session for a thread record that has none and keeps the record", () =>
       Effect.scoped(
         Effect.gen(function* () {

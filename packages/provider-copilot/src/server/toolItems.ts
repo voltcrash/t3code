@@ -150,11 +150,12 @@ export function copilotToolItem(
         ? {}
         : {
             output:
-              complete.result?.contents === undefined
+              complete.result?.contents === undefined &&
+              complete.result?.structuredContent === undefined
                 ? text
                 : {
-                    content: complete.result.contents,
-                    ...(complete.result.structuredContent === undefined
+                    content: complete.result?.contents ?? text,
+                    ...(complete.result?.structuredContent === undefined
                       ? {}
                       : { structuredContent: complete.result.structuredContent }),
                   },
