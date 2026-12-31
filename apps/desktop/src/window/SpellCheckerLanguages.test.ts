@@ -12,6 +12,12 @@ describe("resolveSpellCheckerLanguages", () => {
     ).toEqual(["en-GB", "pt-PT"]);
   });
 
+  it("keeps the region when the OS also supplies a script", () => {
+    expect(
+      resolveSpellCheckerLanguages(["en-US"], ["en-Latn-GB", "pt_Latn_PT"], AVAILABLE),
+    ).toEqual(["en-GB", "pt-PT"]);
+  });
+
   it("replaces the packaged en-US default with the OS languages in order", () => {
     expect(resolveSpellCheckerLanguages(["en-US"], ["en-GB", "pt-BR"], AVAILABLE)).toEqual([
       "en-GB",

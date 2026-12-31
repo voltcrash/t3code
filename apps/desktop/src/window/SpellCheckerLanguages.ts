@@ -10,8 +10,15 @@ const normalizeLanguageTag = (tag: string): string =>
 
 const baseLanguage = (tag: string): string => tag.toLowerCase().split("-")[0]!;
 
-const findExactLanguage = (tag: string, available: ReadonlyArray<string>): string | undefined =>
-  available.find((language) => language.toLowerCase() === tag);
+const findExactLanguage = (tag: string, available: ReadonlyArray<string>): string | undefined => {
+  const regional = tag.replace(/^([a-z]+)-[a-z]{4}-([a-z]{2}|\d{3})$/, "$1-$2");
+  return (
+    available.find((language) => language.toLowerCase() === tag) ??
+    (regional === tag
+      ? undefined
+      : available.find((language) => language.toLowerCase() === regional))
+  );
+};
 
 const findBaseLanguage = (base: string, available: ReadonlyArray<string>): string | undefined =>
   available.find((language) => language.toLowerCase() === base) ??
