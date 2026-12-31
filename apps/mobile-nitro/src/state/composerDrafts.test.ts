@@ -5,6 +5,7 @@ import {
   RunId,
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
+import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   formatComposerContextReference,
@@ -353,6 +354,7 @@ const {
   beginQueuedRunEdit,
   composerDraftKey,
   installMovedThreadDrafts,
+  removeQueuedRunEditAttachment,
   saveQueuedRunEdit,
   selectComposerModel,
 } = await import("./threadRun.ts");
@@ -445,6 +447,26 @@ const beginModelEdit = (threadId: string) => {
   });
   return target;
 };
+
+it("recovers an edit that only removed a photo when the queued message starts", () => {
+  appAtomRegistry.set(detail, { projection: { runs: [{ id: runId, status: "queued" }] } });
+  const target = { ...ref, threadId: ThreadId.make("photo-edit") };
+  const key = composerDraftKey(target);
+  const id = ChatAttachmentId.make("photo");
+  beginQueuedRunEdit(target, {
+    runId,
+    messageId: MessageId.make("message"),
+    originalText: "Review this",
+    existingAttachments: [
+      { type: "image", id, name: "photo.png", mimeType: "image/png", sizeBytes: 10 },
+    ],
+    modelSelection: threadModel,
+    followsThreadSelection: true,
+  });
+  removeQueuedRunEditAttachment(target, id);
+  appAtomRegistry.set(detail, { projection: { runs: [{ id: runId, status: "running" }] } });
+  expect(readComposerDraft(key).text).toBe("Review this");
+});
 
 it("keeps a changed edit when another queued message asks to be edited", () => {
   const target = beginModelEdit("edit-switch");

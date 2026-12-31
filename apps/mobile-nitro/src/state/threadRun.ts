@@ -267,6 +267,7 @@ export interface QueuedRunEdit {
   readonly originalText: string;
   /** Includes files whose chips the user deleted; read `keptQueuedEditAttachments` instead. */
   readonly existingAttachments: ReadonlyArray<ChatAttachment>;
+  readonly removedExistingAttachment?: true;
   readonly context?: OrchestrationMessageContext | undefined;
   readonly modelSelection: ModelSelection;
   readonly followsThreadSelection: boolean;
@@ -409,7 +410,11 @@ function exitQueuedRunEdit(ref: ThreadRef, edit: QueuedRunEdit) {
     !draftImportsPending(key);
   const exit = resolveQueuedEditExit({
     editChanged:
-      modelChanged || draft.text !== edit.originalText || attachments.length > 0 || pasting,
+      modelChanged ||
+      draft.text !== edit.originalText ||
+      attachments.length > 0 ||
+      pasting ||
+      edit.removedExistingAttachment === true,
     // A cleared edit has nothing to put back, so it can only be discarded.
     threadDraftEmpty:
       (recoveredText.trim() !== "" || attachments.length > 0 || pasting) && threadDraftEmpty,
@@ -550,6 +555,7 @@ export function removeQueuedRunEditAttachment(ref: ThreadRef, attachmentId: stri
   );
   queuedRunEdits.update(threadKey(ref), (edit) => ({
     ...edit,
+    removedExistingAttachment: true,
     existingAttachments: edit.existingAttachments.filter(
       (attachment) => attachment.id !== attachmentId,
     ),
