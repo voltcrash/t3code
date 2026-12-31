@@ -239,6 +239,8 @@ export function sendQueuedRunNow(ref: ThreadRef, runId: RunId) {
     });
   }
   if (workflow?.activeRun && workflow.canPromoteToSteer) {
+    if (workflow.queuedRuns.find(({ run }) => run.id === runId)?.stopBlocksPromotion)
+      return Promise.resolve(null);
     return runAtomCommand(appAtomRegistry, threadEnvironment.promoteQueuedRun, {
       environmentId: ref.environmentId,
       input: { threadId: ref.threadId, queuedRunId: runId, targetRunId: workflow.activeRun.id },
