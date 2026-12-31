@@ -63,7 +63,7 @@ export function splitAtPunctuation(text: string) {
 // Supertonic's reference text preprocessing (supertone-inc/supertonic `py/helper.py`): its
 // indexer has no entry for emoji and some symbols, and rejects the whole text over one.
 const SUPERTONIC_EMOJI =
-  /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}]|\u{FE0F}|\u{200D}/gu;
+  /\p{Extended_Pictographic}\uFE0F|[\p{Emoji_Presentation}\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/gu;
 const SUPERTONIC_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/[–‑—]/g, "-"],
   [/_/g, " "],
@@ -78,7 +78,10 @@ const SUPERTONIC_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
 
 /** Text Supertonic can speak, cleaned the way its reference implementation cleans it. */
 export function supertonicText(text: string) {
-  let cleaned = text.normalize("NFKD").replace(SUPERTONIC_EMOJI, "");
+  let cleaned = text
+    .normalize("NFKD")
+    .replace(SUPERTONIC_EMOJI, " ")
+    .replace(/[\uFE0F\u200D\u20E3]/gu, "");
   for (const [pattern, replacement] of SUPERTONIC_REPLACEMENTS)
     cleaned = cleaned.replace(pattern, replacement);
   return cleaned

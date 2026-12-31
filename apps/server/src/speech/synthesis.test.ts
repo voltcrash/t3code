@@ -128,6 +128,7 @@ it("speaks one sentence at a time and halves a refused one at its latest break b
 });
 
 it("cleans text the way Supertonic's reference implementation does before it reads it", () => {
+  expect(supertonicText("1️⃣ Build⏳pending ⬇️")).toBe("1 Build pending");
   expect(supertonicText("Done 🎉 — all 12 pass 👍.\n✅ passing, “quoted” at @claude")).toBe(
     'Done - all 12 pass.\npassing, "quoted" at at claude',
   );
