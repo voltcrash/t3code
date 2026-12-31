@@ -5489,7 +5489,7 @@ function webSearchResultsFromClaudeOutput(
     return [];
   }
 
-  return value.results.flatMap((result) => {
+  const hits = value.results.flatMap((result) => {
     if (typeof result === "string") {
       return [];
     }
@@ -5498,6 +5498,14 @@ function webSearchResultsFromClaudeOutput(
       url: content.url,
     }));
   });
+  if (hits.length > 0) return hits;
+  const text = value.results
+    .filter((result) => typeof result === "string")
+    .join("\n")
+    .trim();
+  return text
+    ? [{ snippet: withoutTrailingHighSurrogate(text.slice(0, WEB_FETCH_SNIPPET_MAX_CHARS)) }]
+    : [];
 }
 
 // A code-unit slice can split a surrogate pair; drop the lone high half it leaves.

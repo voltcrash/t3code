@@ -6323,6 +6323,27 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
+  it.effect("keeps Claude's WebSearch answer when there are no links", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      yield* h.startTurn("Look up the release");
+      const id = "search-without-links";
+      const query = "release date";
+      const answer = "No matching releases were found.";
+      yield* h.claude.emitAll([
+        F.assistantToolUse({ id, name: "WebSearch", input: { query } }),
+        F.toolResult(
+          { toolUseId: id, isError: false, content: answer },
+          { toolUseResult: { query, results: [answer], durationSeconds: 1 } },
+        ),
+        F.result({ result: "Done" }),
+      ]);
+      yield* h.awaitTerminal(1);
+      const item = h.harness.turnItems().find((i) => i.nativeItemRef?.nativeId === id);
+      assert.deepEqual(item?.type === "web_search" && item.results, [{ snippet: answer }]);
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   // regression: #61662 a failed Claude command records its exit code
   it.effect("records the exit code of a failed Claude Bash command", () =>
     Effect.gen(function* () {
