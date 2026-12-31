@@ -12143,6 +12143,39 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }),
     );
 
+    it.effect("publishes a new branch even when it matches its remote base", () =>
+      Effect.gen(function* () {
+        const cwd = yield* makeTmpDir();
+        const remote = yield* makeTmpDir("git-remote-");
+        yield* initRepoWithCommit(cwd);
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+        yield* git(remote, ["init", "--bare"]);
+        yield* git(cwd, ["remote", "add", "origin", remote]);
+        yield* git(cwd, ["push", "origin", "HEAD:refs/heads/main"]);
+        yield* git(cwd, ["checkout", "--track", "-b", "release", "origin/main"]);
+        const head = yield* git(cwd, ["rev-parse", "HEAD"]);
+
+        // A published branch with newer work still rejects a non-fast-forward push.
+        yield* git(cwd, ["commit", "--allow-empty", "-m", "Newer work"]);
+        yield* git(cwd, ["push", "origin", "HEAD:refs/heads/release"]);
+        const newer = yield* git(cwd, ["rev-parse", "HEAD"]);
+        yield* git(cwd, ["reset", "--soft", head]);
+        yield* Effect.flip(driver.pushCurrentBranch(cwd, null));
+        assert.equal(yield* git(remote, ["--git-dir=.", "rev-parse", "refs/heads/release"]), newer);
+        yield* git(cwd, ["push", "origin", "--delete", "release"]);
+
+        const pushed = yield* driver.pushCurrentBranch(cwd, null);
+        assert.equal(pushed.status, "pushed");
+        assert.equal(yield* git(remote, ["--git-dir=.", "rev-parse", "refs/heads/release"]), head);
+        assert.equal(yield* git(remote, ["--git-dir=.", "rev-parse", "refs/heads/main"]), head);
+        assert.equal(
+          yield* git(cwd, ["rev-parse", "--abbrev-ref", "@{upstream}"]),
+          "origin/release",
+        );
+        assert.equal(yield* git(cwd, ["config", "branch.release.t3-merge-base"]), "main");
+      }),
+    );
+
     it.effect("publishes a new branch at the same commit as its local upstream", () =>
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();

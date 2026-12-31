@@ -7349,14 +7349,12 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const destination = yield* resolvePushDestination(cwd, branch, details.hasUpstream);
     if (hasNoLocalDelta && details.hasUpstream) {
       if (!destination?.pushRemote) {
-        // A local upstream and a separate push URL both leave the publish destination unchecked.
+        // Matching a base says nothing about the branch we are publishing.
         if (
           !destination ||
-          (destination.upstream?.remoteName !== "." &&
+          (!destination.publishes &&
             (yield* pushesOnlyToFetchUrl(cwd, destination.remoteName)) &&
-            // A branch that tracks a base has no remote branch of its own yet: nothing was deleted.
-            (destination.publishes ||
-              !(yield* remoteBranchGone(cwd, destination.remoteName, destination.branchName))))
+            !(yield* remoteBranchGone(cwd, destination.remoteName, destination.branchName)))
         ) {
           return {
             status: "skipped_up_to_date" as const,
