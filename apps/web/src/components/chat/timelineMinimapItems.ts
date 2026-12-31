@@ -73,6 +73,12 @@ function resolveFinalAssistantTextForTurn(
     if (row.message.role === "user") {
       break;
     }
+    if (
+      row.projectedItem?.item.type === "assistant_message" &&
+      row.projectedItem.item.delivery === "async"
+    ) {
+      continue;
+    }
     if (row.message.role === "assistant" && /\S/.test(row.message.text)) {
       finalAssistantText = row.message.text;
     }
