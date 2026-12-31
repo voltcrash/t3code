@@ -752,3 +752,12 @@ describe("a streaming reply", () => {
     ]);
   });
 });
+
+it.each([
+  "Type \\` then `<img src='demo.png'>`",
+  "Use `three ``` ticks <img src='demo.png'>`",
+  "Example: \\<img src='demo.png'>",
+])("leaves literal image markup alone in %s", (text) => {
+  expect(extractInlineMarkdownImageUrls(text)).toEqual([]);
+  expect(rewriteInlineMarkdownImageUrls(text, new Map())).toBe(text);
+});
