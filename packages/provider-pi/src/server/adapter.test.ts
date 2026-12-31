@@ -2210,6 +2210,7 @@ describe("PiAdapter", () => {
           cacheRead: 40_101,
           cacheWrite: 10_561,
           output: 123,
+          reasoning: 53,
           totalTokens: 50_791,
         },
         assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "ok" },
@@ -2221,6 +2222,7 @@ describe("PiAdapter", () => {
       assert.deepInclude(live.providerTurn.tokenUsage, {
         inputTokens: 50_668,
         cachedInputTokens: 40_101,
+        reasoningOutputTokens: 53,
       });
 
       yield* fake.emit(pi.settled());
@@ -2231,6 +2233,7 @@ describe("PiAdapter", () => {
       assert.deepInclude(completed.providerTurn.tokenUsage, {
         inputTokens: 50_668,
         cachedInputTokens: 40_101,
+        reasoningOutputTokens: 53,
       });
     }),
   );
@@ -2301,9 +2304,9 @@ describe("PiAdapter", () => {
         pi.promptAck(),
         pi.agentStart,
         pi.assistantStart,
-        assistantEnd({ input: 10, cacheRead: 0, cacheWrite: 41_825, output: 130 }),
+        assistantEnd({ input: 10, cacheRead: 0, cacheWrite: 41_825, output: 130, reasoning: 80 }),
         pi.assistantStart,
-        assistantEnd({ input: 8, cacheRead: 41_825, cacheWrite: 173, output: 46 }),
+        assistantEnd({ input: 8, cacheRead: 41_825, cacheWrite: 173, output: 46, reasoning: 21 }),
         pi.agentEnd(),
         pi.settled(),
       );
@@ -2318,6 +2321,7 @@ describe("PiAdapter", () => {
         cachedInputTokens: 41_825,
         cacheCreationTokens: 41_998,
         outputTokens: 176,
+        reasoningTokens: 101,
       });
     }),
   );

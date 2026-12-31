@@ -323,7 +323,7 @@ function compactionTitle(status: PiCompactionStatus): string {
 
 type PiMessageTokenUsage = Pick<
   OrchestrationV2ProviderTurnTokenUsage,
-  "inputTokens" | "cachedInputTokens" | "outputTokens"
+  "inputTokens" | "cachedInputTokens" | "outputTokens" | "reasoningOutputTokens"
 >;
 
 interface OpenPiSubagentTask {
@@ -370,6 +370,7 @@ interface ActivePiTurn {
     cacheRead: number;
     cacheWrite: number;
     output: number;
+    reasoning?: number;
   };
   usedSubagents: boolean;
   settleProbeGeneration: number;
@@ -1049,6 +1050,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         const uncachedInputTokens = nonNegativeInteger(usage, "input");
         const cachedInputTokens = nonNegativeInteger(usage, "cacheRead");
         const outputTokens = nonNegativeInteger(usage, "output");
+        const reasoning = nonNegativeInteger(usage, "reasoning");
         return {
           ...(uncachedInputTokens === undefined
             ? {}
@@ -1060,6 +1062,9 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               }),
           ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
           ...(outputTokens === undefined ? {} : { outputTokens }),
+          ...(reasoning === undefined || outputTokens === undefined
+            ? {}
+            : { reasoningOutputTokens: Math.min(reasoning, outputTokens) }),
         };
       };
 
@@ -1073,6 +1078,10 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         turn.usage.cacheRead += nonNegativeInteger(usage, "cacheRead") ?? 0;
         turn.usage.cacheWrite += nonNegativeInteger(usage, "cacheWrite") ?? 0;
         turn.usage.output += output;
+        const reasoning = nonNegativeInteger(usage, "reasoning");
+        if (reasoning !== undefined) {
+          turn.usage.reasoning = (turn.usage.reasoning ?? 0) + Math.min(reasoning, output);
+        }
       };
 
       const turnTokenUsage = (
@@ -1095,6 +1104,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           cachedInputTokens: usage.cacheRead,
           cacheCreationTokens: usage.cacheWrite,
           outputTokens: usage.output,
+          ...(usage.reasoning === undefined ? {} : { reasoningTokens: usage.reasoning }),
           hasSubagents: turn.usedSubagents,
         };
       };
