@@ -30,10 +30,10 @@ export function makeAltMenuTap(open: () => void) {
       }
       if (input.type !== "keyUp") return;
       held.delete(input.code);
-      if (input.code === armedCode) {
-        armedCode = null;
-        open();
-      }
+      // After refocus, a release can be the only event we see for the other key.
+      const tapped = input.code === armedCode;
+      armedCode = null;
+      if (tapped) open();
     },
     disarm() {
       armedCode = null;

@@ -85,3 +85,17 @@ describe("makeAltMenuTap", () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 });
+
+it("recognizes a chord when only the other key's release arrives after refocus", () => {
+  const open = vi.fn();
+  const tap = makeAltMenuTap(open);
+  tap.onKey(key("keyDown", "f", "KeyF"));
+  tap.reset();
+  tap.onKey(key("keyDown", "Alt", "AltLeft"));
+  tap.onKey(key("keyUp", "f", "KeyF"));
+  tap.onKey(key("keyUp", "Alt", "AltLeft"));
+  expect(open).not.toHaveBeenCalled();
+  tap.onKey(key("keyDown", "Alt", "AltLeft"));
+  tap.onKey(key("keyUp", "Alt", "AltLeft"));
+  expect(open).toHaveBeenCalledTimes(1);
+});
