@@ -10738,7 +10738,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
             name,
             current: false,
             isRemote: false,
-            isDefault: name === defaultBranch,
+            isDefault: isDefaultRefName(name, defaultBranch),
             worktreePath: worktrees?.paths.get(name) ?? null,
             ...(upstreamRef ? { upstreamRef } : {}),
           },
@@ -10755,9 +10755,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         current: false,
         isRemote: true,
         isDefault:
-          defaultBranch !== null &&
           parsedRemoteRef?.remoteName === defaultRemoteName &&
-          parsedRemoteRef.branchName === defaultBranch,
+          isDefaultRefName(parsedRemoteRef.branchName, defaultBranch),
         worktreePath: null,
         ...(parsedRemoteRef ? { remoteName: parsedRemoteRef.remoteName } : {}),
       };
@@ -10972,7 +10971,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
                 name: currentBranch,
                 current: true,
                 isRemote: false,
-                isDefault: currentBranch === snapshot.defaultBranch,
+                isDefault: isDefaultRefName(currentBranch, snapshot.defaultBranch),
                 worktreePath: worktreeRoot,
               },
             ]
@@ -10990,7 +10989,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
                 name: queriedName,
                 current: false,
                 isRemote: false,
-                isDefault: queriedName === snapshot.defaultBranch,
+                isDefault: isDefaultRefName(queriedName, snapshot.defaultBranch),
                 worktreePath: null,
               },
             ]

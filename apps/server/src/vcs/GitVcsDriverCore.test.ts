@@ -8694,6 +8694,38 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
   });
 
   describe("refName operations", () => {
+    it.effect("keeps the status default on the first branch page without a remote HEAD", () =>
+      Effect.gen(function* () {
+        const cwd = yield* makeTmpDir();
+        yield* initRepoWithCommit(cwd);
+        yield* git(cwd, ["branch", "-M", "main"]);
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+        assert.isTrue((yield* driver.statusDetailsLocal(cwd)).isDefaultBranch);
+        yield* git(cwd, ["branch", "another"]);
+        yield* git(cwd, ["checkout", "-b", "topic"]);
+
+        const remote = yield* makeTmpDir("git-remote-");
+        yield* git(remote, ["init", "--bare"]);
+        yield* git(cwd, ["remote", "add", "origin", remote]);
+        yield* git(cwd, ["push", "origin", "main", "another"]);
+
+        const page = yield* driver.listRefs({ cwd, limit: 2 });
+        assert.deepEqual(
+          page.refs.map((ref) => ref.name),
+          ["topic", "main"],
+        );
+        assert.isTrue(page.refs[1]?.isDefault);
+
+        const remotePage = yield* driver.listRefs({
+          cwd,
+          refKind: "remote",
+          includeMatchingRemoteRefs: true,
+        });
+        assert.equal(remotePage.refs[0]?.name, "origin/main");
+        assert.isTrue(remotePage.refs[0]?.isDefault);
+      }),
+    );
+
     it.effect("lists root and upstream metadata and optionally includes matching remote refs", () =>
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();
