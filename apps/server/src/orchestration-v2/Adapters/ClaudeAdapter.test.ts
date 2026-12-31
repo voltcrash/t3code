@@ -10250,6 +10250,9 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
           ["quoted_computed_timer", 'sleep "$((29 * 60))"; date', true],
           ["unit_timer", 'sleep 5m && echo "Time to check the build"', true],
           ["multi_duration_timer", "sleep 1m 30s && printf done", true],
+          ["commented_timer", "sleep 300 # wait for CI", true],
+          ["timer_with_note", "# Wait for CI\nsleep 300 && echo done", true],
+          ["commented_server", "sleep 5 # wait\nnpm run dev", false],
           ["endless_sleep", "sleep infinity", false],
           ["delayed_server", "sleep 5 && npm run dev", false],
         ] as const;
