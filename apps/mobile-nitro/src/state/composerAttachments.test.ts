@@ -10,6 +10,7 @@ import {
 } from "@t3tools/contracts/baseSchemas";
 import {
   ChatAttachmentId,
+  PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
 } from "@t3tools/contracts/chatAttachment";
 import { ComposerContextId } from "@t3tools/contracts/composerContext";
@@ -169,6 +170,24 @@ it("uploads a picked attachment once, after its environment has reconnected", ()
   atoms.set(phase, "connected");
   atoms.set(config, serverConfig);
   expect(runAttachmentUploadCycle).toHaveBeenCalledTimes(1);
+});
+
+it("lets the composer insert a long paste inline when it cannot become a file", async () => {
+  const { environmentId } = environment("paste-inline", "reconnecting", {
+    environment: { capabilities: { fileAttachments: { maxUploadBytes: 40_000 } } },
+  });
+  const draft = { key: "paste-inline", environmentId };
+  expect(await addPastedTextAttachment({ ...draft, text: "a".repeat(50_000) })).toBe(false);
+  expect(
+    await addPastedTextAttachment({
+      ...draft,
+      text: "a".repeat(35_000),
+      existingAttachmentNames: Array.from({ length: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }, (_, i) =>
+        String(i),
+      ),
+    }),
+  ).toBe(false);
+  expect(readDraftAttachments(draft.key)).toEqual([]);
 });
 
 it("sends a folded paste as pasted text, and a picked file without a source", async () => {

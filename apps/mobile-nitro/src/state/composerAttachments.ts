@@ -958,20 +958,14 @@ async function importPastedText(
   const existing = readDraftAttachments(input.key);
   const draftLimit =
     PROVIDER_SEND_TURN_MAX_ATTACHMENTS - (input.existingAttachmentNames?.length ?? 0);
-  if (existing.length >= draftLimit) {
-    void showAlert(title, mNow(ATTACHMENT_LIMIT_MESSAGE));
-    return true;
-  }
+  if (existing.length >= draftLimit) return false;
   const name = nextPastedTextFileName([
     ...(input.existingAttachmentNames ?? []),
     ...existing.map((attachment) => attachment.name),
   ]);
   const sizeBytes = new TextEncoder().encode(input.text).byteLength;
   const limit = clampFileAttachmentUploadBytes(maxUploadBytes);
-  if (sizeBytes > limit) {
-    void showAlert(title, fileAttachmentTooLargeMessage(name, limit, mNow));
-    return true;
-  }
+  if (sizeBytes > limit) return false;
   const id = randomUUID();
   const path = `composer-attachments/${id}-${name}`;
   try {
