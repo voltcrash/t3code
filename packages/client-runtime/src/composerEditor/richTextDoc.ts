@@ -668,7 +668,7 @@ function trackDiffHunk(lineAt: (index: number) => string | undefined) {
   let newLeft = 0;
   let blankIsContext = false;
   const take = (line: string) => {
-    if (line === "" || line.startsWith(" ")) {
+    if (line === "" || line === "\r" || line.startsWith(" ")) {
       oldLeft -= 1;
       newLeft -= 1;
     } else if (line.startsWith("-")) oldLeft -= 1;
@@ -693,7 +693,7 @@ function trackDiffHunk(lineAt: (index: number) => string | undefined) {
     return fits;
   };
   const consume = (line: string, index: number, alone: boolean) => {
-    const header = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@(?: |$)/.exec(line);
+    const header = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@(?: |\r?$)/.exec(line);
     if (header) {
       oldLeft = Number(header[1] ?? 1);
       newLeft = Number(header[2] ?? 1);
@@ -701,8 +701,9 @@ function trackDiffHunk(lineAt: (index: number) => string | undefined) {
       return true;
     }
     if (oldLeft + newLeft <= 0) return false;
-    if (line === "" && !blankIsContext) blankIsContext = alone && completesFrom(index);
-    if ((line === "" && !blankIsContext) || !take(line)) oldLeft = newLeft = 0;
+    if ((line === "" || line === "\r") && !blankIsContext)
+      blankIsContext = alone && completesFrom(index);
+    if (((line === "" || line === "\r") && !blankIsContext) || !take(line)) oldLeft = newLeft = 0;
     else if (oldLeft + newLeft >= 0) return true;
     return false;
   };
