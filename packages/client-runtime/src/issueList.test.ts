@@ -71,6 +71,47 @@ describe("continueIssuePage", () => {
     expect(retried.moreFailed).toBe(false);
   });
 
+  it("rereads only loaded pages after a failed scope is retried", async () => {
+    const github = issueCursorsForHost(cursors, "github.com");
+    const first = answer({ nextCursors: github });
+    const failed = continueIssuePage(
+      hold(first),
+      answer({ errors: [failure], nextCursors: github }),
+    );
+    const loaded = continueIssuePage(
+      failed,
+      answer({ nextCursors: { "github.com acme/api": "c2" } }),
+    );
+    const asked: unknown[] = [];
+    await rereadIssuePage({ ...loaded, rereading: { ...first } }, async (next) => {
+      asked.push(next);
+      return answer({ nextCursors: { "github.com acme/api": "c2" } });
+    });
+    expect(asked).toEqual([github]);
+  });
+
+  it("leaves a stalled scope for manual retry while rereading the others", async () => {
+    const first = answer({ nextCursors: cursors });
+    const second = { "github.com acme/api": "c2", "linear.app ENG": "l2" };
+    const loaded = continueIssuePage(
+      continueIssuePage(hold(first), answer({ nextCursors: second })),
+      answer({}),
+    );
+    const asked: unknown[] = [];
+    const refreshed = await rereadIssuePage(
+      { ...loaded, rereading: { ...first } },
+      async (next) => {
+        asked.push(next);
+        return asked.length === 1
+          ? answer({ errors: [failure], nextCursors: { ...second, "github.com acme/api": "c1" } })
+          : answer({});
+      },
+    );
+    expect(asked).toEqual([cursors, { "linear.app ENG": "l2" }]);
+    expect(refreshed.errors).toEqual([failure]);
+    expect(refreshed.moreFailed).toBe(true);
+  });
+
   it("moves only the cursors asked for and keeps the other trackers' errors", () => {
     const first = hold(answer({ nextCursors: cursors }));
     const linear = issueCursorsForHost(cursors, "linear.app");

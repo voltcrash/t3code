@@ -141,15 +141,19 @@ export async function rereadIssuePage(
   load: (cursors: IssueListCursors) => Promise<IssueListResult | { readonly failure: string }>,
 ): Promise<HeldIssuePage> {
   let next = freshIssuePage(page.rereading, page.list);
+  const stalled = new Set<string>();
   for (;;) {
     const asked = Object.fromEntries(
       Object.entries(next.nextCursors).filter(
-        ([key]) => (next.depth[key] ?? 0) < (page.depth[key] ?? 0),
+        ([key]) => !stalled.has(key) && (next.depth[key] ?? 0) < (page.depth[key] ?? 0),
       ),
     );
     if (Object.keys(asked).length === 0) return next;
     next = continueIssuePage(next, await load(asked), asked);
     if (next.moreFailure !== null) return next;
+    for (const [key, cursor] of Object.entries(asked)) {
+      if (next.nextCursors[key] === cursor) stalled.add(key);
+    }
   }
 }
 
@@ -206,7 +210,11 @@ export function continueIssuePage(
     return { ...page, moreFailure: next.failure, moreFailures, moreFailed: true };
   }
   const moreErrors = page.moreErrors.filter((more) => !more.asked.some((key) => key in asked));
-  if (next.errors.length > 0) moreErrors.push({ asked: Object.keys(asked), errors: next.errors });
+  const keys = Object.keys(asked);
+  const stalled = keys.filter((key) => next.nextCursors[key] === asked[key]);
+  if (next.errors.length > 0) {
+    moreErrors.push({ asked: stalled.length > 0 ? stalled : keys, errors: next.errors });
+  }
   return {
     list: page.list,
     answer: page.answer,
@@ -222,10 +230,14 @@ export function continueIssuePage(
       Object.entries(page.moreFailures).filter(([key]) => !(key in asked)),
     ),
     // A scope that failed keeps its cursor, so the page failed even though the request answered.
-    moreFailed: next.errors.length > 0,
+    moreFailed: moreErrors.length > 0,
     depth: {
       ...page.depth,
-      ...Object.fromEntries(Object.keys(asked).map((key) => [key, (page.depth[key] ?? 0) + 1])),
+      ...Object.fromEntries(
+        keys
+          .filter((key) => next.nextCursors[key] !== asked[key])
+          .map((key) => [key, (page.depth[key] ?? 0) + 1]),
+      ),
     },
     rereading: page.rereading,
   };
