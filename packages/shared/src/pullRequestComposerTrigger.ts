@@ -150,19 +150,28 @@ export function matchesPullRequestQuery(entry: PullRequestListEntry, query: stri
   return normalizedQuery.split(/\s+/u).every((term) => haystack.includes(term));
 }
 
+// Enter accepts the first row even while the host is still answering a shorter query.
+function exactFirst<A>(matches: A[], limit: number, isExact: (item: A) => boolean) {
+  const exact = matches.findIndex(isExact);
+  if (exact > 0) matches.unshift(...matches.splice(exact, 1));
+  return matches.slice(0, limit);
+}
+
 export function narrowPullRequestMentions<A extends { login: string; name: string | null }>(
   users: ReadonlyArray<A>,
   typed: string,
   limit: number,
 ): A[] {
   const needle = foldPullRequestCompletionSearch(typed);
-  return users
-    .filter(
+  return exactFirst(
+    users.filter(
       (user) =>
         foldPullRequestCompletionSearch(user.login).includes(needle) ||
         (user.name !== null && foldPullRequestCompletionSearch(user.name).includes(needle)),
-    )
-    .slice(0, limit);
+    ),
+    limit,
+    (user) => user.login.toLowerCase() === typed.toLowerCase(),
+  );
 }
 
 /** Candidates the typed sigil links, by number prefix or title. */
@@ -175,14 +184,16 @@ export function narrowPullRequestReferences<
 ): A[] {
   const needle = foldPullRequestCompletionSearch(trigger.query);
   const numberNeedle = canonicalReferenceQuery(needle);
-  return candidates
-    .filter(
+  return exactFirst(
+    candidates.filter(
       (candidate) =>
         candidate.reference.startsWith(trigger.sigil) &&
         (String(candidate.number).startsWith(numberNeedle) ||
           foldPullRequestCompletionSearch(candidate.title).includes(needle)),
-    )
-    .slice(0, limit);
+    ),
+    limit,
+    (candidate) => String(candidate.number) === numberNeedle,
+  );
 }
 
 export type PullRequestCompletion =

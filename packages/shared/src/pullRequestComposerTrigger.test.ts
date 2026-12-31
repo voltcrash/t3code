@@ -94,6 +94,8 @@ describe("narrowPullRequestMentions", () => {
       "16g",
     ]);
     expect(narrowPullRequestMentions(users, "", 2)).toHaveLength(2);
+    const exact = { login: "to", name: null };
+    expect(narrowPullRequestMentions([...users, exact], "TO", 1)).toEqual([exact]);
   });
 });
 
@@ -127,4 +129,16 @@ describe("narrowPullRequestReferences", () => {
     expect(narrowed("#", "0")).toEqual(["#9"]);
     expect(narrowed("#", "000")).toEqual([]);
   });
+});
+
+it("keeps an exact reference ahead of prefix hits while the host search catches up", () => {
+  const candidates = [420, 421, 42].map((number) => ({
+    reference: `#${number}`,
+    number,
+    title: "",
+  }));
+  expect(narrowPullRequestReferences(candidates, { sigil: "#", query: "42" }, 2)).toEqual([
+    candidates[2],
+    candidates[0],
+  ]);
 });
