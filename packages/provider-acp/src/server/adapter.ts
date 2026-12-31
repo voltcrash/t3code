@@ -1588,22 +1588,11 @@ function textFromUnknown(value: unknown): string | undefined {
     "text",
     "message",
   ]) {
-    const direct = record[key];
-    if (typeof direct === "string" && direct.length > 0) {
-      const stderr = key === "stdout" ? record.stderr : undefined;
-      if (typeof stderr === "string" && stderr.length > 0) {
-        return direct.endsWith("\n") ? `${direct}${stderr}` : `${direct}\n${stderr}`;
-      }
-      return direct;
-    }
-    const decoded = decodeByteText(direct);
-    if (decoded !== undefined) {
-      return decoded;
-    }
-    const text = textFromUnknown(direct);
-    if (text !== undefined && text.length > 0) {
-      return text;
-    }
+    const text = textFromUnknown(record[key]);
+    if (!text) continue;
+    const stderr = key === "stdout" ? textFromUnknown(record.stderr) : undefined;
+    if (stderr) return text.endsWith("\n") ? `${text}${stderr}` : `${text}\n${stderr}`;
+    return text;
   }
   const result = unknownRecord(record.Result) ?? unknownRecord(record.result);
   if (result !== undefined) {

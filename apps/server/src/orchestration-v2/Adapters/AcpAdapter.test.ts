@@ -2879,6 +2879,16 @@ describe("AcpAdapter", () => {
                 rawInput: { command: "cat probe.txt" },
                 rawOutput: { commandLine: "cat probe.txt", exitCode: 0, combinedOutput: "after\n" },
               }),
+              u.done("byte-streams", {
+                title: "Run build",
+                kind: "execute",
+                rawInput: { command: "make" },
+                rawOutput: {
+                  stdout: [...Buffer.from("building")],
+                  stderr: [...Buffer.from("missing file\n")],
+                  exit_code: 2,
+                },
+              }),
               u.done("codex-shell-streams", {
                 title: "Run npm test",
                 kind: "execute",
@@ -2973,6 +2983,7 @@ describe("AcpAdapter", () => {
       assert.deepInclude(cmds, ["false", "boom: permission denied"]);
       assert.deepInclude(cmds, ["printf proof", "proof"]);
       assert.deepInclude(cmds, ["cat probe.txt", "after\n"]);
+      assert.deepInclude(cmds, ["make", "building\nmissing file\n"]);
       assert.deepInclude(cmds, [
         "npm test",
         "compiled 3 files\nerror TS2304: Cannot find name 'x'\n",
