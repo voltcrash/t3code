@@ -140,6 +140,8 @@ describe("detectComposerTrigger", () => {
       ["请看，#", ""],
       ["请看，#123", "123"],
       ["请看，#123，#456", "456"],
+      ["@src/a.ts，#456", "456"],
+      ["$review，#456", "456"],
     ] as const) {
       expect(detectComposerTrigger(text, text.length)).toEqual({
         kind: "pull-request",

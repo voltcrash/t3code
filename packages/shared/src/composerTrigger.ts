@@ -118,9 +118,10 @@ const PULL_REQUEST_TRIGGER_PATTERN = new RegExp(
 );
 
 function detectComposerPullRequestTrigger(token: string, cursor: number) {
-  if (/^[@\p{Sc}]/u.test(token)) return null;
+  if (!token.includes("#")) return null;
   const match = PULL_REQUEST_TRIGGER_PATTERN.exec(token);
   if (!match) return null;
+  if (/^[@\p{Sc}]/u.test(token) && !SCRIPT_PUNCTUATION.test(match[0])) return null;
   const query = match[1] ?? "";
   return {
     kind: "pull-request" as const,
