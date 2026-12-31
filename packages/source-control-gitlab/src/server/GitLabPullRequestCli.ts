@@ -2659,31 +2659,34 @@ export const make = Effect.gen(function* () {
       }
     }),
 
-    listCommits: Effect.fn("GitLabPullRequestCli.listCommits")(function (input) {
-      return api({
-        cwd: input.cwd,
-        host: input.host,
-        path: `projects/${projectPath(input.repository)}/merge_requests/${input.number}/commits?${query(
-          [
-            ["per_page", String(COMMIT_PAGE_SIZE)],
-            ["with_stats", "true"],
-          ],
-        )}`,
-      }).pipe(
-        Effect.flatMap((result) => {
-          const decoded = decodeCommitsJson(result.stdout.trim());
-          return Result.isSuccess(decoded)
-            ? Effect.succeed(decoded.success)
-            : Effect.fail(
-                new GitLabMergeRequestReadError({
-                  command: "glab",
-                  cwd: input.cwd,
-                  operation: "listCommits",
-                  cause: decoded.failure,
-                }),
-              );
-        }),
-      );
+    listCommits: Effect.fn("GitLabPullRequestCli.listCommits")(function* (input) {
+      const commits: PullRequestCommit[] = [];
+      const path = `projects/${projectPath(input.repository)}/merge_requests/${input.number}/commits`;
+      for (let page = 1; page <= CONVERSATION_PAGES; page++) {
+        const response = yield* api({
+          cwd: input.cwd,
+          host: input.host,
+          path: `${path}?per_page=${COMMIT_PAGE_SIZE}&with_stats=true&page=${page}`,
+        }).pipe(Effect.result);
+        if (Result.isFailure(response)) {
+          if (page > 1) break;
+          return yield* response.failure;
+        }
+        const decoded = decodeCommitsJson(response.success.stdout);
+        if (Result.isFailure(decoded)) {
+          if (page > 1) break;
+          return yield* new GitLabMergeRequestReadError({
+            command: "glab",
+            cwd: input.cwd,
+            operation: "listCommits",
+            cause: decoded.failure,
+          });
+        }
+        // GitLab sends newer pages first and the decoder reverses each page.
+        commits.unshift(...decoded.success);
+        if (decoded.success.length < COMMIT_PAGE_SIZE) break;
+      }
+      return commits;
     }),
 
     getMergeRequestDiff: Effect.fn("GitLabPullRequestCli.getMergeRequestDiff")(function* (input) {
