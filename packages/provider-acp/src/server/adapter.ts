@@ -47,6 +47,7 @@ import type { ThreadTokenUsageSnapshot, TurnTokenUsage } from "@t3tools/contract
 import { neutralizeAssistantCitationSlashCommands } from "@t3tools/shared/assistantCitations";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { AgentScope, AgentScopeThreadId } from "@t3tools/shared/AgentScope";
+import { commandOutputTail } from "@t3tools/shared/commandOutput";
 import { parseGrepOutput } from "@t3tools/shared/grepOutput";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
@@ -2816,6 +2817,7 @@ const TOOL_UPDATE_PERSIST_EVERY = 10;
 
 const OUTPUT_STORED_PER_CHUNK_CHARS = 16 * 1024;
 const OUTPUT_GROWTH_PER_STORE = 1 / 8;
+const agentOutputTail = (text: string) => commandOutputTail(text, MAX_AGENT_TERMINAL_OUTPUT_CHARS);
 
 /**
  * Whether a chunk can wait for the row's next stored update. Each update repeats the whole
@@ -6623,7 +6625,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const output = unknownRecord(toolCall.data.rawOutput);
           if (output?.type === "Text" && typeof output.text === "string") {
             return output.text.length > threshold
-              ? setToolOutputText(toolCall, output.text.slice(-MAX_AGENT_TERMINAL_OUTPUT_CHARS))
+              ? setToolOutputText(toolCall, agentOutputTail(output.text))
               : toolCall;
           }
           // Content chunks extend only the last text block. Keep terminal links and other blocks.
@@ -6640,7 +6642,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             return toolCall;
           const tail = {
             ...last,
-            content: { ...block, text: block.text.slice(-MAX_AGENT_TERMINAL_OUTPUT_CHARS) },
+            content: { ...block, text: agentOutputTail(block.text) },
           };
           return {
             ...toolCall,
@@ -7450,7 +7452,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 driver,
                 threadId: turnItem.threadId,
                 itemId: turnItem.id,
-                chunk: (turnItem.output ?? "").slice(-MAX_AGENT_TERMINAL_OUTPUT_CHARS),
+                chunk: agentOutputTail(turnItem.output ?? ""),
                 replace: true,
               });
             }
@@ -7483,11 +7485,11 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const row = context.liveCommandRows.get(toolCall.toolCallId);
           if (row === undefined) return false;
           const snapshot = () =>
-            (
+            agentOutputTail(
               textFromUnknown(toolCall.data.rawOutput) ||
-              textFromUnknown(toolCall.data.content) ||
-              ""
-            ).slice(-MAX_AGENT_TERMINAL_OUTPUT_CHARS);
+                textFromUnknown(toolCall.data.content) ||
+                "",
+            );
           context.tools.set(toolCall.toolCallId, toolCall);
           context.liveCommandRows.set(toolCall.toolCallId, "streaming");
           yield* emitProviderEvent({
@@ -8174,7 +8176,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             ) {
               context.tools.set(
                 toolCallId,
-                setToolOutputText(existing, next.output.slice(-MAX_AGENT_TERMINAL_OUTPUT_CHARS)),
+                setToolOutputText(existing, agentOutputTail(next.output)),
               );
               yield* rearmDeferredFinalize(context);
               continue;
@@ -8198,7 +8200,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   status: (linked ? existing?.status : undefined) ?? status,
                   ...(next.command === undefined ? {} : { command: next.command }),
                 },
-                next.output.slice(-MAX_AGENT_TERMINAL_OUTPUT_CHARS),
+                agentOutputTail(next.output),
               ),
               // A deferred finalize can have closed the row while the terminal still prints.
               context.finalized &&

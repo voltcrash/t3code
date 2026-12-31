@@ -22,6 +22,7 @@ import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/
 import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
 import type { MuseSettings } from "../settings.ts";
+import { commandOutputTail } from "@t3tools/shared/commandOutput";
 import { TERMINAL_OUTPUT_TAIL_CHARS } from "@t3tools/shared/terminalOutput";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { trackAgentProcess, AgentScope, createScopeStopper } from "@t3tools/shared/AgentScope";
@@ -126,7 +127,7 @@ export interface MuseAdapterOptions {
 }
 
 const liveCommandTail = (output: string | undefined) =>
-  (output ?? "").slice(-4 * TERMINAL_OUTPUT_TAIL_CHARS);
+  commandOutputTail(output ?? "", 4 * TERMINAL_OUTPUT_TAIL_CHARS);
 
 interface ActiveTurn {
   readonly input: ProviderAdapter.ProviderAdapterTurnInput;

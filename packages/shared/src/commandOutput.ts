@@ -33,3 +33,6 @@ export function commandItemOutput(item: CommandExecutionItem): string | undefine
   const err = parsed.value.stderr.trim().length > 0 ? parsed.value.stderr : "";
   return out.length > 0 && err.length > 0 && !out.endsWith("\n") ? `${out}\n${err}` : out + err;
 }
+
+export const commandOutputTail = (text: string, maxChars: number): string =>
+  text.length <= maxChars ? text : text.slice(-maxChars).replace(/^[\uDC00-\uDFFF]/u, "");

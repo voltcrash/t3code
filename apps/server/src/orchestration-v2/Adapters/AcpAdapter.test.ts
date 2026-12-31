@@ -3218,6 +3218,8 @@ describe("AcpAdapter", () => {
           { length: 256 },
           (_, i) => String(i).padStart(4, "0") + "x".repeat(4091) + "\n",
         );
+        // The 320 × 1024 character limit cuts between the two halves of this emoji.
+        chunks[chunks.length - 80] = "🚀" + "y".repeat(4095);
         const terminal = source === "terminal";
         const acp = yield* openAcpHarness({
           runtime: {
@@ -3238,8 +3240,9 @@ describe("AcpAdapter", () => {
         });
         yield* acp.thread.turn("run");
         const rows = acp.items().filter((item) => item.type === "command_execution");
-        const tail = chunks.join("").slice(-320 * 1024);
+        const tail = chunks.join("").slice(1 - 320 * 1024);
         assert.lengthOf(rows, 2);
+        assert.equal(rows.at(-1)?.output?.charAt(0), "y");
         assert.equal(rows.at(-1)?.output, tail);
         const frames = acp.eventsOf("command_output.delta");
         assert.deepEqual(
