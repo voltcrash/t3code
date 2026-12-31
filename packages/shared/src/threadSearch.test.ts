@@ -23,6 +23,11 @@ it("finds non-overlapping occurrences without invalidating Unicode offsets", () 
   const dottedILengths: number[] = [];
   expect(findThreadSearchOccurrences("I\u0307 İ", "İ", dottedILengths)).toEqual([0, 3]);
   expect(dottedILengths).toEqual([2, 1]);
+  const lowerLengths: number[] = [];
+  expect(
+    findThreadSearchOccurrences("İzmir I\u0307zmir", "İzmir".toLowerCase(), lowerLengths),
+  ).toEqual([0, 6]);
+  expect(lowerLengths).toEqual([5, 6]);
   // A plain "i" finds a capital İ stored as I and a combining dot, as it finds the single character.
   const plainILengths: number[] = [];
   expect(findThreadSearchOccurrences("I\u0307stanbul İstanbul", "istanbul", plainILengths)).toEqual(

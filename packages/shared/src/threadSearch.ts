@@ -70,9 +70,11 @@ let cachedQuery: CompiledThreadSearchQuery | null = null;
 
 function compileThreadSearchQuery(query: string): CompiledThreadSearchQuery {
   if (cachedQuery !== null && cachedQuery.query === query) return cachedQuery;
-  const folded = foldThreadSearchCase(query);
-  const composed = foldThreadSearchCase(query.normalize("NFC"));
-  const decomposed = foldThreadSearchCase(query.normalize("NFD"));
+  // A pasted lowercase İ is i plus a combining dot. Give it the same spellings as İ.
+  const spelling = query.replaceAll("i\u0307", "İ");
+  const folded = foldThreadSearchCase(spelling);
+  const composed = foldThreadSearchCase(spelling.normalize("NFC"));
+  const decomposed = foldThreadSearchCase(spelling.normalize("NFD"));
   // Try decomposed first so composed İ matches the full I\u0307 instead of stopping at I.
   const forms = [...new Set([decomposed, folded, composed])];
   const words = folded.split(/\s+/);
