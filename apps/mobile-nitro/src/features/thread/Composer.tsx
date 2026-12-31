@@ -245,6 +245,14 @@ const ANDROID_EXPANDED_LAYOUT = { flex: 1, paddingTop: TEXT_INSET } as const;
 
 type Selection = { readonly start: number; readonly end: number };
 
+// Android reports the anchor first, even when the selection runs backwards.
+function editorSelection({ selectionStart, selectionEnd }: ComposerEditorState): Selection {
+  return {
+    start: Math.min(selectionStart, selectionEnd),
+    end: Math.max(selectionStart, selectionEnd),
+  };
+}
+
 function triggerAt(
   text: string,
   selection: Selection | null,
@@ -1126,7 +1134,7 @@ export const Composer = memo(function Composer(props: {
         ownerKey: composerKey,
         text,
         selection: live
-          ? { start: live.selectionStart, end: live.selectionEnd }
+          ? editorSelection(live)
           : (loader?.selection.current ?? {
               start: text.length,
               end: text.length,
@@ -1759,7 +1767,7 @@ export const Composer = memo(function Composer(props: {
   // apps/mobile's onPasteText: a paste too long for the draft becomes a text attachment.
   const pasteText = async (text: string, state: ComposerEditorState) => {
     if (!editable) return;
-    const range = { start: state.selectionStart, end: state.selectionEnd };
+    const range = editorSelection(state);
     const insert = () => {
       const insertion = replaceTextSelection({ value: state.text, selection: range, text });
       replaceDraft(insertion.value, insertion.cursor);
@@ -2244,13 +2252,11 @@ export const Composer = memo(function Composer(props: {
                   setDraft(state.text);
                   setComposerDraftText(draftKey, state.text);
                   props.onEdit?.();
-                  track(state.text, { start: state.selectionStart, end: state.selectionEnd });
+                  track(state.text, editorSelection(state));
                   editor.current?.setChips(state.text, chipsFor(state.text));
                   offerToSecurePastedKeys(previous, state.text);
                 }}
-                onSelectionChange={(state) =>
-                  track(state.text, { start: state.selectionStart, end: state.selectionEnd })
-                }
+                onSelectionChange={(state) => track(state.text, editorSelection(state))}
                 onSubmit={(alternate) =>
                   void (dictating ? sendDictation : send)(
                     alternate && presentation.alternate !== null
