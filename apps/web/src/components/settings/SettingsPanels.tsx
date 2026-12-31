@@ -2422,7 +2422,7 @@ export function ThreadsSettingsPanel() {
           {...setting("text-generation-model")}
           description={gt`For thread titles and other generated text. Source control has its own setting. Text generators from Providers also appear here.`}
           resetAction={
-            hasServerTargets && isTextGenerationModelDirty ? (
+            hasServerTargets && (mixedTextGenerationModel || isTextGenerationModelDirty) ? (
               <SettingResetButton
                 ariaLabel={gt`Reset text generation model to default`}
                 onClick={() =>

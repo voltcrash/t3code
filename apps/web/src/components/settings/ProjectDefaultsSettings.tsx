@@ -173,7 +173,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
           : (presentation.providerNote ?? effortDisabledReason)
       }
       resetAction={
-        settings.defaultModelSelection !== null ? (
+        targets.length > 0 && !automaticModel ? (
           <SettingResetButton
             ariaLabel={gt`Reset default model to default`}
             onClick={() => setModel(null)}
