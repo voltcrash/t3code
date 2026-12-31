@@ -21,8 +21,6 @@ import type {
 } from "@t3tools/contracts/pullRequest";
 import { decodeJsonResult } from "@t3tools/shared/schemaJson";
 
-import { dedupeChecks } from "@t3tools/source-control-core/server/pullRequestChecks";
-
 /** Unknown enum values must not fail the whole payload. */
 const RawUserSchema = Schema.Struct({
   /** Reviewer writes require UUIDs, not displayed handles. */
@@ -552,18 +550,20 @@ export function decodeCommitsJson(
   return Result.succeed({ items: commits.toReversed(), next: trimmed(decoded.success.next) });
 }
 
+interface StatusEntry {
+  readonly check: ProviderCheck;
+  readonly workflowName: string | null;
+  readonly at: string | null;
+}
+
 export function decodeStatusesJson(
   raw: string,
-): Result.Result<BitbucketPage<ProviderCheck>, DecodeFailure> {
+): Result.Result<BitbucketPage<StatusEntry>, DecodeFailure> {
   const decoded = decodePage(raw);
   if (!Result.isSuccess(decoded)) {
     return Result.fail(decoded.failure);
   }
-  const checks: Array<{
-    readonly check: ProviderCheck;
-    readonly workflowName: string | null;
-    readonly at: string | null;
-  }> = [];
+  const checks: StatusEntry[] = [];
   for (const entry of decoded.success.values) {
     const decodedStatus = decodeStatusEntry(entry);
     if (Exit.isFailure(decodedStatus)) continue;
@@ -585,7 +585,7 @@ export function decodeStatusesJson(
       at: null,
     });
   }
-  return Result.succeed({ items: dedupeChecks(checks), next: trimmed(decoded.success.next) });
+  return Result.succeed({ items: checks, next: trimmed(decoded.success.next) });
 }
 
 export interface BitbucketPipeline {

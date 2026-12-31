@@ -245,6 +245,22 @@ layer("BitbucketPullRequestApi.layer", (it) => {
     }),
   );
 
+  it.effect("distinguishes same-named pipelines across status pages", () =>
+    Effect.gen(function* () {
+      const next = "https://api.bitbucket.org/2.0/statuses?page=2";
+      const first = valuePage([{ key: "linux", name: "Build", state: "SUCCESSFUL" }], next);
+      const second = valuePage([{ key: "mac", name: "Build", state: "FAILED" }]);
+      mockedRequest
+        .mockReturnValueOnce(Effect.succeed(response(first)))
+        .mockReturnValueOnce(Effect.succeed(response(second)));
+      const api = yield* BitbucketPullRequestApi.BitbucketPullRequestApi;
+
+      const checks = yield* api.listChecks({ repository: "acme/web", number: 7 });
+
+      expect(checks.map((check) => check.name)).toEqual(["mac / Build", "linux / Build"]);
+    }),
+  );
+
   it.effect("returns the complete commit timeline oldest first across pages", () =>
     Effect.gen(function* () {
       const next = "https://api.bitbucket.org/2.0/commits?page=2";

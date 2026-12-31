@@ -233,7 +233,7 @@ describe("decodeStatusesJson", () => {
       ),
     );
 
-    expect(decoded).toEqual({
+    expect({ ...decoded, items: decoded.items.map((entry) => entry.check) }).toEqual({
       items: [
         {
           name: "Pipeline - custom: check-version-and-pr",
@@ -250,7 +250,7 @@ describe("decodeStatusesJson", () => {
   it.each([["FAILED", "failure"]])("reads the %s build state as %s", (state, expected) => {
     const decoded = expectSuccess(decodeStatusesJson(page([{ name: "Pipeline", state }])));
 
-    expect(decoded.items[0]?.status).toBe(expected);
+    expect(decoded.items[0]?.check.status).toBe(expected);
   });
 });
 
