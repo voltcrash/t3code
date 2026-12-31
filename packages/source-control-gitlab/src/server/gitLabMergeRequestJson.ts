@@ -335,7 +335,10 @@ function toChangedFiles(value: string | null | undefined): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
-function toPipelineStatus(value: string | null | undefined): PullRequestCheckStatus {
+function toPipelineStatus(
+  value: string | null | undefined,
+  allowFailure?: boolean | null,
+): PullRequestCheckStatus {
   switch (value?.trim().toLowerCase()) {
     case "success":
       return "success";
@@ -347,7 +350,7 @@ function toPipelineStatus(value: string | null | undefined): PullRequestCheckSta
     case "skipped":
       return "skipped";
     case "manual":
-      return "neutral";
+      return allowFailure === false ? "action-required" : "neutral";
     default:
       return "pending";
   }
@@ -532,7 +535,9 @@ export function decodePipelineStageChecksJson(
       if (job === null || job.retried === true) continue;
       // A trigger job reads as its downstream pipeline, as `decodeTriggerJobChecksJson` explains.
       const downstream = job.downstreamPipeline;
-      const status = toPipelineStatus(downstream ? downstream.status : job.status);
+      const status = downstream
+        ? toPipelineStatus(downstream.status)
+        : toPipelineStatus(job.status, job.allowFailure);
       // Stage jobs also include external commit statuses and bridges with job-shaped URLs.
       // Only a native build has a trace and retry endpoint on the pipeline's project (possibly a fork).
       const jobId = /^gid:\/\/gitlab\/Ci::Build\/([1-9]\d*)$/.exec(job.id ?? "")?.[1];

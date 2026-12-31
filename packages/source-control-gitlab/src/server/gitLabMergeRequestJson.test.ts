@@ -241,7 +241,12 @@ describe("decodePipelineStageChecksJson", () => {
           {
             name: "deploy",
             status: "manual",
-            jobs: { nodes: [{ name: "release", status: "MANUAL", webPath: "/acme/web/-/jobs/7" }] },
+            jobs: {
+              nodes: [
+                { name: "release", status: "MANUAL", webPath: "/acme/web/-/jobs/7" },
+                { name: "approve", status: "MANUAL", allowFailure: false },
+              ],
+            },
           },
           {
             name: "external",
@@ -274,6 +279,7 @@ describe("decodePipelineStageChecksJson", () => {
       ["test / flaky", "neutral", "https://gitlab.example.com/acme/web/-/jobs/8"],
       ["test / e2e", "pending", "https://gitlab.example.com/acme/web/-/jobs/6"],
       ["deploy / release", "neutral", "https://gitlab.example.com/acme/web/-/jobs/7"],
+      ["deploy / approve", "action-required", null],
       [
         "external / Workers Builds: web",
         "success",
