@@ -32,7 +32,7 @@ import {
   fileChangeOperation,
   formatSearchToolLabel,
 } from "@t3tools/shared/toolActivity";
-import { toolOutputIndicatesFailure } from "@t3tools/shared/toolOutput";
+import { commandIndicatesFailure, toolOutputIndicatesFailure } from "@t3tools/shared/toolOutput";
 
 import {
   summarizeT3ToolCalls,
@@ -483,10 +483,7 @@ function workEntryIndicatesToolFailureFromOutput(
   if (item?.type === "command_execution") {
     // The exit code outranks text in the output or the command itself.
     if (item.exitCode !== undefined) return item.exitCode !== 0;
-    if (item.outputIndicatesFailure) return true;
-    if (item.output && toolOutputIndicatesFailure(item.output.slice(0, 32_768))) {
-      return true;
-    }
+    if (commandIndicatesFailure(item)) return true;
   }
   const output = includeCommand
     ? [entry.detail, entry.command].filter(Boolean).join("\n")

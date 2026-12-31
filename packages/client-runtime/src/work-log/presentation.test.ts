@@ -159,6 +159,19 @@ describe("workEntryIndicatesToolFailure", () => {
     label: "Read",
   };
 
+  it("keeps a long command visible when only its last line reports failure", () => {
+    const entry: WorkLogPresentationEntry = {
+      ...base,
+      tone: "tool",
+      itemType: "command_execution",
+      toolLifecycleStatus: "completed",
+      structuredPayload: commandItem({
+        output: "building...\n".repeat(3000) + "Process exited with code 1",
+      }),
+    };
+    expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(true);
+  });
+
   it.each([
     [{ exitCode: 2 }, true],
     [{ output: "sh: missing-command: command not found" }, true],
