@@ -2863,6 +2863,14 @@ describe("AcpAdapter", () => {
                   status: "completed",
                 },
               }),
+              u.done("failed-fetch", {
+                title: "Fetch documentation",
+                kind: "fetch",
+                status: "failed",
+                content: [
+                  { type: "content", content: { type: "text", text: "Request timed out" } },
+                ],
+              }),
               u.done("grok-web-fetch", {
                 title: "Fetch: https://t3.codes",
                 kind: "fetch",
@@ -3020,6 +3028,13 @@ describe("AcpAdapter", () => {
         );
       }
       for (const [id, status, title, patterns, results] of [
+        [
+          "failed-fetch",
+          "failed",
+          "Fetch documentation",
+          undefined,
+          [{ snippet: "Request timed out" }],
+        ],
         ["grok-x-search", "running", "X search", undefined, undefined],
         [
           "grok-x-search",

@@ -2615,12 +2615,12 @@ function buildAcpStandardToolTurnItem(input: {
         title: typeof toolCall.data.title === "string" ? toolCall.data.title : null,
         type: "web_search",
         ...(path === undefined ? {} : { patterns: [path] }),
-        ...(path === undefined
+        ...(path === undefined && !snippet?.trim()
           ? {}
           : {
               results: [
                 {
-                  url: path,
+                  ...(path === undefined ? {} : { url: path }),
                   ...(snippet === undefined ? {} : { snippet }),
                 },
               ],
