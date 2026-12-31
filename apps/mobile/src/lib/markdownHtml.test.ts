@@ -331,3 +331,21 @@ it("keeps backslashes in drive paths in mobile Markdown prose", () => {
     { type: "paragraph", children: [{ type: "text", value: `${path} Then *this*.` }] },
   ]);
 });
+
+it("keeps the cell after an HTML image with an encoded pipe in its alt text", () => {
+  const markdown =
+    '| Preview | Status |\n| - | - |\n| <img alt="Mac &#124; Linux" src="demo.png"> | Ready |';
+  const table = parseMarkdownDocument(markdown).children[0];
+  expect(table).toMatchObject({
+    type: "table",
+    children: [
+      {},
+      {
+        children: [
+          { children: [{ type: "image", alt: "Mac | Linux" }] },
+          { children: [{ value: "Ready" }] },
+        ],
+      },
+    ],
+  });
+});

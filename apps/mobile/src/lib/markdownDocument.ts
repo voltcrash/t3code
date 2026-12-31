@@ -489,7 +489,7 @@ function htmlTagMarkdown(
   if (/^<img\b/i.test(tag)) {
     const src = attribute(tag, "src");
     if (!src) return "";
-    const alt = (attribute(tag, "alt") ?? "").replace(/[\\[\]&]/g, "\\$&");
+    const alt = (attribute(tag, "alt") ?? "").replace(/[\\[\]&|]/g, "\\$&");
     return `![${alt}](${markdownDestination(src)})`;
   }
   // A raw newline would end the table row; both parsers decode this reference to one inside the cell.
