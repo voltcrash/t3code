@@ -770,7 +770,7 @@ export const make = Effect.gen(function* () {
       Effect.mapError(fail("getChangeRequest")),
     ),
 
-    getChangeRequestActivity: (input) => {
+    getChangeRequestActivity: (input, mode) => {
       // A part that cannot be read shows as empty and truncated rather than failing the rest.
       const part = (operation: string, suffix: string) => ({
         cwd: input.cwd,
@@ -831,16 +831,17 @@ export const make = Effect.gen(function* () {
         Effect.map(
           ([comments, reviews, commits, avatars, headSha]): ProviderChangeRequestActivity => {
             const discussion: PullRequestComment[] = comments.items
-              .filter((comment) => !isThreadComment(comment))
+              // Watches read the flat remarks. The UI already receives inline comments in threads.
+              .filter((comment) => mode === "conversation" || !isThreadComment(comment))
               .map((comment) => ({
                 id: comment.id,
-                kind: "issue-comment",
+                kind: isThreadComment(comment) ? "review-comment" : "issue-comment",
                 author: originActor(comment.author, avatars),
                 body: comment.body ?? "",
                 createdAt: comment.createdAt,
                 editedAt: editedAt(comment),
                 url: null,
-                path: null,
+                path: comment.thread?.path || null,
                 reviewState: null,
               }));
             const reviewComments: PullRequestComment[] = reviews.items.map((review) => ({
