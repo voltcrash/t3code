@@ -815,7 +815,11 @@ function SpreadsheetGrid(props: {
       if (action.type !== "move") return;
       event.preventDefault();
       const { anchor, focus } = action.selection;
-      select(anchor.row === focus.row && anchor.col === focus.col ? at(focus) : action.selection);
+      select(
+        anchor.row === focus.row && anchor.col === focus.col
+          ? at(focus)
+          : extend(action.selection, focus),
+      );
       reveal();
     };
     const cancel = (event: PointerEvent) => {
