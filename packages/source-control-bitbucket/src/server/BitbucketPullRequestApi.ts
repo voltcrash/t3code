@@ -536,9 +536,20 @@ export const make = Effect.gen(function* () {
         if (page.next !== null && input.page < CONVERSATION_PAGES) {
           return commentsPage({ url: page.next, page: input.page + 1, comments, entries });
         }
+        const threads = buildReviewThreads(entries);
+        // Bitbucket can give a reply only a parent ID, without the root's inline position.
+        const paths = new Map<string, string>();
+        for (const thread of threads) {
+          for (const comment of thread.comments) paths.set(comment.id, thread.path);
+        }
         return Effect.succeed({
-          comments,
-          threads: buildReviewThreads(entries),
+          comments: comments.map((comment) => {
+            const path = paths.get(comment.id);
+            return path === undefined || comment.path !== null
+              ? comment
+              : { ...comment, kind: "review-comment" as const, path };
+          }),
+          threads,
           truncated: page.next !== null,
         });
       }),

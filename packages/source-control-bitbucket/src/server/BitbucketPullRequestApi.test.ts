@@ -338,7 +338,7 @@ layer("BitbucketPullRequestApi.layer", (it) => {
       );
       const api = yield* BitbucketPullRequestApi.BitbucketPullRequestApi;
 
-      const { threads } = yield* api.listComments({ repository: "acme/web", number: 7 });
+      const { comments, threads } = yield* api.listComments({ repository: "acme/web", number: 7 });
 
       assert.strictEqual(threads.length, 1);
       expect(threads[0]).toMatchObject({
@@ -349,6 +349,12 @@ layer("BitbucketPullRequestApi.layer", (it) => {
         isResolved: true,
       });
       expect(threads[0]?.comments.map((comment) => comment.id)).toEqual(["10", "11", "12"]);
+      expect(comments.map(({ kind, path }) => [kind, path])).toEqual([
+        ["review-comment", "src/a.ts"],
+        ["review-comment", "src/a.ts"],
+        ["review-comment", "src/a.ts"],
+        ["issue-comment", null],
+      ]);
     }),
   );
 
