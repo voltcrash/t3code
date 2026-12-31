@@ -196,3 +196,9 @@ describe("delimited file previews", () => {
     ).toHaveLength(3000);
   });
 });
+
+it("keeps a quoted semicolon header when a section label occupies one cell", () => {
+  expect(
+    parseDelimitedPreview('Product;"Price, EUR";Stock\nFruit\nApple;1,25;6', ",").rows,
+  ).toEqual([["Product", "Price, EUR", "Stock"], ["Fruit"], ["Apple", "1,25", "6"]]);
+});
