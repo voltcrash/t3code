@@ -1,3 +1,4 @@
+import { rebaseMobileScheduledTaskDraft } from "@t3tools/client-runtime/scheduled-task-draft-rebase";
 import { describe, expect, it } from "vite-plus/test";
 import { ProjectId, ScheduledTaskId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -127,6 +128,24 @@ describe("scheduled task worktree base", () => {
     lastRunError: null,
     runCount: 0,
   } satisfies ScheduledTask;
+
+  it("follows new days after selecting Every day on an already daily task", () => {
+    const base = editDraft({
+      ...rootTask,
+      schedule: { type: "fixed_time", timeOfDay: "09:00" },
+    });
+    const draft = {
+      ...base,
+      title: "Renamed",
+      schedule: { ...base.schedule, weekdays: [1, 2, 3, 4, 5, 6, 0] },
+    };
+    const remote = editDraft({
+      ...rootTask,
+      schedule: { type: "fixed_time", timeOfDay: "09:00", weekdays: [1, 5] },
+    });
+    const next = rebaseMobileScheduledTaskDraft({ base, draft }, remote);
+    expect(next.draft.schedule.weekdays).toEqual([1, 5]);
+  });
 
   it("clears the old project's base branch and checkout when the project changes", () => {
     const other = ProjectId.make("other");

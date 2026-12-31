@@ -104,7 +104,7 @@ type MobileScheduleDraft = WebhookDedupeDraft & {
   readonly mode: unknown;
   readonly timeOfDay: unknown;
   readonly runAt: unknown;
-  readonly weekdays: unknown;
+  readonly weekdays: ReadonlyArray<number>;
   readonly intervalMinutes: unknown;
   readonly signature: unknown;
   readonly maxDeliveryAgeMinutes: unknown;
@@ -168,7 +168,11 @@ export function rebaseMobileScheduledTaskDraft<T extends MobileTaskDraft>(
       ["coalesceWindowSeconds", "savedCoalesceWindowSeconds"],
       ["filters", "savedFilters"],
     ],
-    { base: session.base.schedule, draft: session.draft.schedule },
+    {
+      base: session.base.schedule,
+      // Saved days are sorted, but the picker can return the same days in tap order.
+      draft: { ...session.draft.schedule, weekdays: [...session.draft.schedule.weekdays].sort() },
+    },
     remote.schedule,
   );
   return {
