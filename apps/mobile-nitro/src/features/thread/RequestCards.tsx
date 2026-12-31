@@ -23,6 +23,7 @@ import {
   ScrollViewContent,
   Text,
   TextInput,
+  type TextInputRef,
   View,
   type ViewRef,
 } from "nitro-ui-renderer";
@@ -384,6 +385,7 @@ export function PendingUserInputCard(props: {
   const { request } = props;
   const [collapsed, setCollapsed] = useState(false);
   const footer = useRef<ViewRef>(null);
+  const answerInputs = useRef(new Map<string, TextInputRef>());
   const drafts = userInputDrafts(useAtomValue(userInputDraftsAtom), props.threadRef, request);
   const responding = useAtomValue(respondingRequestsAtom)[request.requestId] === true;
   const answers = buildPendingUserInputAnswers(request.questions, drafts);
@@ -532,9 +534,10 @@ export function PendingUserInputCard(props: {
                               items={[]}
                               onSelect={NOOP_SELECT}
                               accessibilityTitle={hint ? [selection, hint].join(". ") : selection}
-                              onPress={() =>
-                                selectUserInputOption(props.threadRef, request, question, value)
-                              }
+                              onPress={() => {
+                                selectUserInputOption(props.threadRef, request, question, value);
+                                answerInputs.current.get(question.id)?.setText("");
+                              }}
                             />
                           )}
                         </View>
@@ -550,6 +553,10 @@ export function PendingUserInputCard(props: {
                 {question.allowCustomAnswer !== false ? (
                   <TextInput
                     multiline
+                    ref={(input) => {
+                      if (input) answerInputs.current.set(question.id, input);
+                      else answerInputs.current.delete(question.id);
+                    }}
                     defaultValue={draft?.customAnswer ?? ""}
                     placeholder={
                       question.options.length === 0
