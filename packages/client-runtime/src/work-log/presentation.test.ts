@@ -161,6 +161,9 @@ describe("workEntryIndicatesToolFailure", () => {
 
   it.each([
     [{ exitCode: 2 }, true],
+    [{ output: "Process exited with code -1." }, true],
+    [{ output: "Exit code: -1073741819" }, true],
+    [{ output: "<exited with exit code -1>" }, true],
     [{ output: "sh: missing-command: command not found" }, true],
   ] as const)(
     "preserves command failure state after removing displayed output: %j",
