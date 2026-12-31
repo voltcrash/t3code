@@ -108,6 +108,15 @@ describe("delimited file previews", () => {
       ["Bob", "green", "45 Park Rd\nLeeds"],
     ]);
   });
+  it("keeps the quoted header delimiter when a shorter row contains a comma", () => {
+    expect(
+      parseDelimitedPreview('Name;"City";Notes\nAlice;Paris, France\nBob;Rome;ok', ",").rows,
+    ).toEqual([
+      ["Name", "City", "Notes"],
+      ["Alice", "Paris, France"],
+      ["Bob", "Rome", "ok"],
+    ]);
+  });
   it("respects a standalone sep=; first line without dropping it from the preview", () => {
     expect(parseDelimitedPreview('"sep=;"\nItem;Qty;Price\nTea;2;2,50', ",").rows).toEqual([
       ["sep=;"],

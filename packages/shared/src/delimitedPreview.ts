@@ -157,6 +157,7 @@ export function createCsvPreviewDetector({ stripBom = true } = {}) {
       return headerSemicolons === 0 ? "," : undefined;
     }
     dataRecords++;
+    if (recordSemicolons > 0 && quotedDelimiter === ";") return ";";
     // A comma-free header and a record that both hold semicolons are a ragged semicolon file, not
     // one column. Commas outside numbers mean a comma table under a title line with semicolons.
     if (recordSemicolons !== headerSemicolons)
