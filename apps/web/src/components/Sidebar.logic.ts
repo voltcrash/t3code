@@ -1137,6 +1137,8 @@ export function resolveAdjacentThreadId<T>(input: {
   return threadIds[(currentIndex + step + threadIds.length) % threadIds.length] ?? null;
 }
 
+const NEEDS_YOU = msg("Needs you");
+
 /** What the window title says the open thread is doing, in the words its announcer uses. */
 export function resolveWindowTitleThreadStatus(
   thread: ThreadListStatusInput,
@@ -1148,6 +1150,8 @@ export function resolveWindowTitleThreadStatus(
       return resolve(THREAD_STATUS_TEXT.approval);
     case "input":
       return resolve(THREAD_STATUS_TEXT.input);
+    case "action":
+      return resolve(NEEDS_YOU);
     case "preparing":
     case "working":
       return resolve(THREAD_STATUS_TEXT.working);
@@ -1283,7 +1287,7 @@ export function resolveThreadStatusPill(input: {
   }
 
   const needsYou = {
-    label: msg("Needs you"),
+    label: NEEDS_YOU,
     colorClass: "text-indigo-600 dark:text-indigo-300/90",
     dotClass: "bg-indigo-500 dark:bg-indigo-300/90",
     pulse: false,

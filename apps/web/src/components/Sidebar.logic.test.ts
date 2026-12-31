@@ -21,6 +21,7 @@ import {
   pinOrderKeyBetween,
   resolveSidebarSweepKeys,
   resolveThreadStatusPill,
+  resolveWindowTitleThreadStatus,
   resolveSidebarDropTarget,
   sidebarMarkerId,
   planSidebarGroupMove,
@@ -1107,4 +1108,15 @@ describe("applySidebarThreadDrop", () => {
       ),
     ).toEqual(["b1", "a2"]);
   });
+});
+
+it("keeps a background command waiting for the user in the screen reader title", () => {
+  const thread = presentThreadShell(localEnvironmentId, {
+    ...makeThreadFixture().source,
+    pendingBackgroundTasks: [
+      { taskId: "login", kind: "command", awaited: true, needsUserAction: true },
+    ],
+  });
+  expect(resolveThreadListStatus(thread)).toBe("action");
+  expect(resolveWindowTitleThreadStatus(thread)).toBe("Needs you");
 });
