@@ -552,7 +552,11 @@ function workLogEntryIsLocalCodeSearch(entry: WorkLogPresentationEntry): boolean
   return (
     entry.itemType === "file_search" ||
     (entry.itemType === "web_search" &&
-      /\bgrep\b/i.test(normalizeCompactToolLabel(entry.toolTitle ?? entry.label)))
+      /\bgrep\b/i.test(normalizeCompactToolLabel(entry.toolTitle ?? entry.label)) &&
+      !(
+        entry.structuredPayload?.type === "web_search" &&
+        entry.structuredPayload.results?.some((result) => /^https?:\/\//i.test(result.url ?? ""))
+      ))
   );
 }
 
