@@ -554,8 +554,12 @@ export function decodePipelineStageChecksJson(
   return Result.succeed(checks.length === 0 ? null : checks);
 }
 
+function rebaseRequired(value: string | null | undefined): boolean | undefined {
+  const status = value?.trim().toLowerCase();
+  return status === "need_rebase" ? true : status === "mergeable" ? false : undefined;
+}
+
 function toListItem(raw: typeof RawMergeRequestSchema.Type): GitLabMergeRequestListItem {
-  const detailedMergeStatus = raw.detailed_merge_status?.trim().toLowerCase();
   return {
     number: raw.iid,
     title: raw.title,
@@ -566,12 +570,7 @@ function toListItem(raw: typeof RawMergeRequestSchema.Type): GitLabMergeRequestL
     state: toState(raw),
     isDraft: raw.draft ?? raw.work_in_progress ?? false,
     mergeability: toMergeability(raw),
-    rebaseRequired:
-      detailedMergeStatus === "need_rebase"
-        ? true
-        : detailedMergeStatus === "mergeable"
-          ? false
-          : undefined,
+    rebaseRequired: rebaseRequired(raw.detailed_merge_status),
     additions: 0,
     deletions: 0,
     createdAt: raw.created_at,
@@ -1938,7 +1937,7 @@ export function decodeListStatesJson(
 /** The fields a listed merge request needs, so one GraphQL read stands in for REST and states. */
 export const LIST_ITEM_GRAPHQL_FIELDS = `${LIST_STATE_GRAPHQL_FIELDS}
   title webUrl state draft createdAt updatedAt mergedAt sourceBranch targetBranch
-  conflicts mergeStatusEnum author { username name avatarUrl } labels(first: 100) { nodes { title color description } }`;
+  conflicts mergeStatusEnum detailedMergeStatus author { username name avatarUrl } labels(first: 100) { nodes { title color description } }`;
 
 const RawGraphqlListNodeSchema = Schema.Struct({
   ...RawListStateFields,
@@ -1953,6 +1952,7 @@ const RawGraphqlListNodeSchema = Schema.Struct({
   targetBranch: Schema.String,
   conflicts: Schema.optional(Schema.NullOr(Schema.Boolean)),
   mergeStatusEnum: Schema.optional(Schema.NullOr(Schema.String)),
+  detailedMergeStatus: Schema.optional(Schema.NullOr(Schema.String)),
   author: Schema.optional(
     Schema.NullOr(
       Schema.Struct({
@@ -2048,6 +2048,7 @@ export function decodeMergeRequestGraphqlListJson(
       baseBranch: node.targetBranch,
       state: toState({ state: node.state, merged_at: node.mergedAt }),
       isDraft: node.draft ?? false,
+      rebaseRequired: rebaseRequired(node.detailedMergeStatus),
       mergeability: toMergeability({
         has_conflicts: node.conflicts,
         merge_status: node.mergeStatusEnum,

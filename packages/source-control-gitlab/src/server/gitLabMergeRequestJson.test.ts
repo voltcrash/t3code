@@ -555,6 +555,25 @@ describe("decodeReferenceCandidatesJson", () => {
 });
 
 describe("decodeMergeRequestGraphqlListJson", () => {
+  it("keeps the rebase requirement on otherwise mergeable workflow list rows", () => {
+    const nodes = ["NEED_REBASE", "MERGEABLE", "CHECKING"].map((detailedMergeStatus, index) => ({
+      iid: String(index + 1),
+      title: "Update the app",
+      webUrl: `https://gitlab.com/acme/web/-/merge_requests/${index + 1}`,
+      createdAt: "2026-07-01T00:00:00Z",
+      updatedAt: "2026-07-02T00:00:00Z",
+      sourceBranch: "update",
+      targetBranch: "main",
+      mergeStatusEnum: "CAN_BE_MERGED",
+      detailedMergeStatus,
+    }));
+    const mergeRequests = { nodes, pageInfo: { hasNextPage: false, endCursor: null } };
+    const page = expectSuccess(
+      decodeMergeRequestGraphqlListJson(JSON.stringify({ data: { project: { mergeRequests } } })),
+    );
+    expect(page.items.map((row) => row.rebaseRequired)).toEqual([true, false, undefined]);
+  });
+
   it("reads a row and its review state in one page, counting rows it cannot read", () => {
     const page = expectSuccess(
       decodeMergeRequestGraphqlListJson(
