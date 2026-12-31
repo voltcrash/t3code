@@ -3,10 +3,11 @@ import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-req
 import { pullRequestPendingEditsFor } from "@t3tools/client-runtime/state/pull-requests";
 import { AuthSourceControlWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type {
-  PullRequestActivity,
-  PullRequestListEntry,
-  PullRequestRef,
+import {
+  type PullRequestActivity,
+  pullRequestConversationThreads,
+  type PullRequestListEntry,
+  type PullRequestRef,
 } from "@t3tools/contracts/pullRequest";
 import { useState } from "react";
 
@@ -224,9 +225,11 @@ export function usePullRequestDetail(
             activity?.commentCount ?? 0,
             new Set([
               ...(activity?.comments.map((comment) => comment.id) ?? []),
-              ...(activity?.reviewThreads.flatMap((thread) =>
-                thread.comments.map((comment) => comment.id),
-              ) ?? []),
+              ...(activity
+                ? pullRequestConversationThreads(activity).flatMap((thread) =>
+                    thread.comments.map((comment) => comment.id),
+                  )
+                : []),
             ]).size,
           ),
           commentsTruncated: activity?.commentsTruncated ?? false,
