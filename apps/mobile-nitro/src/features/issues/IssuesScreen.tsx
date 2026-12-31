@@ -1,6 +1,7 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import {
   continueIssuePage,
+  createIssuePageRereader,
   type EnvironmentIssueEntry,
   groupIssues,
   type HeldIssuePage,
@@ -354,9 +355,37 @@ export function IssuesScreen() {
     () => holdIssuePages(list.answers, pagesState.map, listKey),
     [list.answers, pagesState.map, listKey],
   );
+  const [rereadPages] = useState(createIssuePageRereader);
+  // Issue edits refresh the first page. Read back the pages already loaded under it.
+  useEffect(() => {
+    if (pagesState.loadingMore) return;
+    rereadPages(
+      held,
+      async (environmentId, cursors) => {
+        const result = await runAtomCommand(
+          appAtomRegistry,
+          issues.listPage,
+          { environmentId, input: { ...input, cursors } },
+          { reportFailure: false },
+        );
+        return result._tag === "Success"
+          ? result.value
+          : { failure: commandError(result) ?? mNow(msg("The next page failed.")) };
+      },
+      (environmentId, next) => {
+        if (activeListKey.current !== listKey) return;
+        setPagesState((current) =>
+          current.generation === pagesState.generation
+            ? { ...current, map: new Map(current.map).set(environmentId, next) }
+            : current,
+        );
+      },
+    );
+  });
   const continuable = [...held].filter(([, page]) => Object.keys(page.nextCursors).length > 0);
 
   const loadMore = (retry: boolean) => {
+    if ([...held.values()].some((page) => page.rereading)) return;
     if (pagesState.loadingMore || continuable.length === 0) return;
     // A failed page waits for Try again rather than re-firing on every Load more.
     if (!retry && [...held.values()].some((page) => page.moreFailure)) return;
