@@ -119,6 +119,8 @@ export function GitBranchesSheet(_props: GitBranchesSheetProps) {
         <FormField
           label={gt`Base branch`}
           value={worktreeBaseBranch}
+          autoCapitalize="none"
+          autoCorrect={false}
           onChangeText={setWorktreeBaseBranchOverride}
           placeholder="main"
           accessibilityLabel={gt`Worktree base branch`}
