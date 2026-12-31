@@ -59,6 +59,7 @@ import {
   readProjects,
   readThreadShell,
   readThreadShells,
+  readVisibleThreadShells,
   waitForThreadShell,
 } from "../state/entities";
 import { useUiStateStore } from "../uiStateStore";
@@ -779,7 +780,9 @@ export function useThreadActions() {
       currentRouteThreadRef?.threadId === threadRef.threadId &&
       currentRouteThreadRef.environmentId === threadRef.environmentId;
     const fallbackThreadId = getFallbackThreadIdAfterDelete({
-      threads,
+      threads: readVisibleThreadShells().filter(
+        (entry) => entry.environmentId === threadRef.environmentId,
+      ),
       deletedThreadId: threadRef.threadId,
       deletedThreadIds,
       sortOrder: sidebarThreadSortOrder,
