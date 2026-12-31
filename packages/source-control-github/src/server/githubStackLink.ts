@@ -45,7 +45,15 @@ const PullRequestRef = Schema.Struct({
 const decodePullRequest = Schema.decodeEffect(Schema.fromJsonString(PullRequestRef));
 const decodePullRequests = Schema.decodeEffect(Schema.fromJsonString(Schema.Array(PullRequestRef)));
 
-// Well past any stack a person reviews; it only stops a base-branch cycle.
+export class GitHubStackCycleError extends Schema.TaggedError<GitHubStackCycleError>()(
+  "GitHubStackCycleError",
+  { repository: Schema.String, number: Schema.Int },
+) {
+  override get message(): string {
+    return `The base branch chain leads back to PR #${this.number}, so it cannot form a stack.`;
+  }
+}
+
 const MAX_LAYERS = 30;
 
 /**
@@ -102,6 +110,11 @@ export const linkGitHubPullRequestStack = Effect.fn("linkGitHubPullRequestStack"
           ),
         );
         if (below === undefined) break;
+        if (above.includes(below.number))
+          return yield* new GitHubStackCycleError({
+            repository: input.repository,
+            number: below.number,
+          });
         const stack = yield* stackOf(below.number);
         if (stack !== null) {
           const top = stack.layers.at(-1);

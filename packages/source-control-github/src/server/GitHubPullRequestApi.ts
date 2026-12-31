@@ -10,6 +10,7 @@ import { runGitHubStackAction, type GitHubStackActionError } from "./githubStack
 import {
   linkGitHubPullRequestStack,
   type GitHubStackBranchedError,
+  type GitHubStackCycleError,
   type GitHubStackTooTallError,
 } from "./githubStackLink.ts";
 import * as Arr from "effect/Array";
@@ -378,6 +379,7 @@ export type GitHubPullRequestApiError =
   | GitHubMergeMethodUnavailableError
   | GitHubStackActionError
   | GitHubStackBranchedError
+  | GitHubStackCycleError
   | GitHubStackTooTallError
   | GitHubRequestPolicy.GitHubApiError
   | GitHubPullRequestReadError

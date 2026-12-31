@@ -52,6 +52,7 @@ const fakeRepository = (
   pullRequests: ReadonlyArray<FakePullRequest>,
   stacks: Array<{ number: number; layers: Array<number> }>,
 ) => {
+  const requests: string[] = [];
   const posts: Array<{ readonly path: string; readonly body: unknown }> = [];
   const toPull = (pr: FakePullRequest) => ({
     number: pr.number,
@@ -98,6 +99,7 @@ const fakeRepository = (
     Effect.sync(() => {
       const url = new URL(request.url);
       const path = `${url.pathname.slice(1)}${url.search}`;
+      requests.push(path);
       const body =
         request.body._tag === "Uint8Array"
           ? (JSON.parse(new TextDecoder().decode(request.body.body)) as unknown)
@@ -116,7 +118,7 @@ const fakeRepository = (
     Layer.provideMerge(GitHubQuota.layer),
     Layer.provideMerge(SourceControlRateLimit.layer),
   );
-  return { layer, posts, stacks };
+  return { layer, posts, stacks, requests };
 };
 
 const link = (number: number, repository: ReturnType<typeof fakeRepository>) =>
@@ -161,6 +163,22 @@ it.effect("refuses to branch a stack whose layer below already has one above it"
     );
     const error = yield* Effect.flip(link(4, repository));
     expect(error._tag).toBe("GitHubStackBranchedError");
+    expect(repository.posts).toEqual([]);
+  }),
+);
+
+it.effect("stops when two open pull requests target each other's branches", () =>
+  Effect.gen(function* () {
+    const repository = fakeRepository(
+      [
+        { number: 1, head: "one", base: "two" },
+        { number: 2, head: "two", base: "one" },
+      ],
+      [],
+    );
+    const error = yield* Effect.flip(link(2, repository));
+    expect(repository.requests).toHaveLength(5);
+    expect(error._tag).toBe("GitHubStackCycleError");
     expect(repository.posts).toEqual([]);
   }),
 );
