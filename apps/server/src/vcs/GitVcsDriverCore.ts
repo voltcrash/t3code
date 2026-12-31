@@ -7347,7 +7347,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
 
     const hasNoLocalDelta = details.aheadCount === 0 && details.behindCount === 0;
     const destination = yield* resolvePushDestination(cwd, branch, details.hasUpstream);
-    if (hasNoLocalDelta && details.hasUpstream) {
+    const missingRemote =
+      !destination &&
+      (!details.hasUpstream || (yield* readConfigValue(cwd, `branch.${branch}.remote`)) === ".");
+    if (hasNoLocalDelta && details.hasUpstream && !missingRemote) {
       if (!destination?.pushRemote) {
         // A local upstream and a separate push URL both leave the publish destination unchecked.
         if (
@@ -7387,18 +7390,11 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           };
         }
       }
-    } else if (hasNoLocalDelta) {
+    } else if (hasNoLocalDelta && destination) {
       const comparableBaseBranch = yield* resolveBaseBranchForNoUpstream(cwd, branch).pipe(
         Effect.orElseSucceed(() => null),
       );
       if (comparableBaseBranch) {
-        if (!destination) {
-          return {
-            status: "skipped_up_to_date" as const,
-            branch,
-          };
-        }
-
         // The configured diff base can contain HEAD while the publish branch is still behind.
         if (
           (yield* remoteRefContainsHead(
@@ -7417,10 +7413,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       }
     }
 
-    if (
-      !destination &&
-      (!details.hasUpstream || (yield* readConfigValue(cwd, `branch.${branch}.remote`)) === ".")
-    ) {
+    if (missingRemote) {
       return yield* new GitCommandError({
         ...gitCommandContext({
           operation: "GitVcsDriver.pushCurrentBranch",

@@ -12103,6 +12103,20 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }),
     );
 
+    it.effect("reports a missing remote when pushing a branch at its local base", () =>
+      Effect.gen(function* () {
+        const cwd = yield* makeTmpDir();
+        const { initialBranch } = yield* initRepoWithCommit(cwd);
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+        yield* git(cwd, ["checkout", "--no-track", "-b", "feature", initialBranch]);
+        const error = yield* Effect.flip(driver.pushCurrentBranch(cwd, null));
+        assert.include(error.message, "no git remote");
+        yield* git(cwd, ["branch", "--set-upstream-to", initialBranch]);
+        const trackedError = yield* Effect.flip(driver.pushCurrentBranch(cwd, null));
+        assert.include(trackedError.message, "no git remote");
+      }),
+    );
+
     it.effect("sets the upstream on push and skips a branch that is already up to date", () =>
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();
