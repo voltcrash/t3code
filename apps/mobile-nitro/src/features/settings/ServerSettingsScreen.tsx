@@ -262,8 +262,8 @@ function AutoSettleDaysField(props: {
       initialValue: String(props.value),
       confirmText: m(msg("Save")),
     });
-    if (raw === undefined) return;
-    const parsed = Number(raw.trim());
+    if (!raw?.trim()) return;
+    const parsed = Number(raw);
     if (!Number.isFinite(parsed)) return;
     const clamped = clampAutoSettleDays(parsed);
     if (clamped !== props.value) props.onValueChange(clamped);
