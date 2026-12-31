@@ -2791,7 +2791,8 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             yield* completeOpenStreamItems(turn);
             turn.streamToolBlocks.clear();
             const reportedProvider = recordString(message, "provider");
-            const reportedModelId = recordString(message, "model");
+            const reportedModelId =
+              recordString(message, "responseModel")?.trim() || recordString(message, "model");
             if (reportedProvider && reportedModelId) {
               turn.reportedModel = `${reportedProvider}/${reportedModelId}`;
             }

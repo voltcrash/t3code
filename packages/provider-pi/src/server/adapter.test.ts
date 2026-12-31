@@ -2292,6 +2292,7 @@ describe("PiAdapter", () => {
           role: "assistant",
           provider: "anthropic",
           model: "claude-haiku-4-5",
+          responseModel: "claude-sonnet-4-5",
           content: [],
           usage,
         },
@@ -2311,6 +2312,7 @@ describe("PiAdapter", () => {
         "provider_turn.updated",
         (e) => e.providerTurn.status === "completed",
       );
+      assert.equal(completed.providerTurn.model, "anthropic/claude-sonnet-4-5");
       assert.deepInclude(completed.providerTurn.turnTokenUsage, {
         usageScope: "main_agent",
         usageStatus: "complete",
