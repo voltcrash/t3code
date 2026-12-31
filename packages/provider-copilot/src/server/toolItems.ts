@@ -184,7 +184,7 @@ export function copilotToolItem(
         : complete.success
           ? complete.result?.detailedContent
           : undefined
-    )?.trim();
+    )?.trimStart();
     const operation =
       edits.length === 1
         ? edits[0]?.kind
