@@ -195,6 +195,7 @@ function McpServerForm({
         >
           <Field label={<T>Name</T>} problem={problem?.field === "name" ? problem : undefined}>
             <Input
+              readOnly={saving}
               value={draft.name}
               disabled={mode.kind === "edit"}
               autoComplete="off"
@@ -205,6 +206,7 @@ function McpServerForm({
           </Field>
           {mode.kind === "add" ? (
             <ToggleGroup
+              disabled={saving}
               aria-label={gt`How T3 Code reaches it`}
               value={[draft.kind]}
               onValueChange={(values) => {
@@ -223,6 +225,7 @@ function McpServerForm({
           {http ? (
             <Field label={<T>URL</T>} problem={problem?.field === "url" ? problem : undefined}>
               <Input
+                readOnly={saving}
                 value={draft.url}
                 inputMode="url"
                 autoComplete="off"
@@ -239,6 +242,7 @@ function McpServerForm({
                 problem={problem?.field === "command" ? problem : undefined}
               >
                 <Input
+                  readOnly={saving}
                   dir="ltr"
                   value={draft.command}
                   autoComplete="off"
@@ -248,7 +252,7 @@ function McpServerForm({
                   onChange={(event) => update({ command: event.target.value })}
                 />
               </Field>
-              <ArgumentRows rows={draft.args} onChange={(args) => update({ args })}>
+              <ArgumentRows saving={saving} rows={draft.args} onChange={(args) => update({ args })}>
                 {({ title, description, addButton, list }) => (
                   <div className="grid gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -270,6 +274,7 @@ function McpServerForm({
                 {http ? <T>Headers</T> : <T>Environment variables</T>}
               </Label>
               <Button
+                disabled={saving}
                 type="button"
                 size="sm"
                 variant="outline"
@@ -281,6 +286,7 @@ function McpServerForm({
             </div>
             {draft.variables.map((variable) => (
               <VariableRow
+                saving={saving}
                 key={variable.id}
                 variable={variable}
                 http={http}
@@ -320,6 +326,7 @@ function McpServerForm({
                   <T>Client registration</T>
                 </Label>
                 <ToggleGroup
+                  disabled={saving}
                   aria-label={gt`Client registration`}
                   value={[draft.oauth.manual ? "manual" : "automatic"]}
                   onValueChange={(values) => {
@@ -357,6 +364,7 @@ function McpServerForm({
                     problem={problem?.field === "clientId" ? problem : undefined}
                   >
                     <Input
+                      readOnly={saving}
                       value={draft.oauth.clientId}
                       autoComplete="off"
                       spellCheck={false}
@@ -368,6 +376,7 @@ function McpServerForm({
                   </Field>
                   <Field label={<T>Client secret</T>}>
                     <Input
+                      readOnly={saving}
                       type="password"
                       value={draft.oauth.clientSecret}
                       autoComplete="off"
@@ -387,6 +396,7 @@ function McpServerForm({
                     problem={problem?.field === "issuer" ? problem : undefined}
                   >
                     <Input
+                      readOnly={saving}
                       value={draft.oauth.issuer}
                       inputMode="url"
                       autoComplete="off"
@@ -403,6 +413,7 @@ function McpServerForm({
                     problem={problem?.field === "tokenEndpoint" ? problem : undefined}
                   >
                     <Input
+                      readOnly={saving}
                       value={draft.oauth.tokenEndpoint}
                       inputMode="url"
                       autoComplete="off"
@@ -475,12 +486,14 @@ function ProblemText({ problem }: { readonly problem: McpServerDraftProblem }) {
 }
 
 function VariableRow({
+  saving,
   variable,
   http,
   problem,
   onChange,
   onRemove,
 }: {
+  readonly saving: boolean;
   readonly variable: McpVariableDraft;
   readonly http: boolean;
   readonly problem: McpServerDraftProblem | undefined;
@@ -493,6 +506,7 @@ function VariableRow({
     <div className="grid gap-1">
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
         <Input
+          readOnly={saving}
           size="sm"
           className="sm:w-44 sm:shrink-0"
           value={variable.name}
@@ -505,6 +519,7 @@ function VariableRow({
           onChange={(event) => onChange({ name: event.target.value })}
         />
         <Input
+          readOnly={saving}
           dir="ltr"
           size="sm"
           className="min-w-0 flex-1"
@@ -525,12 +540,13 @@ function VariableRow({
           <Checkbox
             checked={variable.sensitive}
             // A saved secret becomes plain text only once its value is typed again.
-            disabled={saved}
+            disabled={saving || saved}
             onCheckedChange={(checked) => onChange({ sensitive: checked })}
           />
           <T>Secret</T>
         </label>
         <Button
+          disabled={saving}
           type="button"
           size="icon-sm"
           variant="ghost-destructive"

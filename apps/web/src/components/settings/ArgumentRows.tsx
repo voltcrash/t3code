@@ -15,12 +15,14 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 /** Edits a command's arguments, one row each. The form around it places the parts. */
 export function ArgumentRows({
+  saving = false,
   rows,
   onChange,
   commitOnBlur = false,
   readOnly = false,
   children,
 }: {
+  readonly saving?: boolean;
   readonly rows: ReadonlyArray<ArgumentRow>;
   readonly onChange: (rows: ReadonlyArray<ArgumentRow>) => void;
   /** For a form that saves each change at once. */
@@ -43,6 +45,7 @@ export function ArgumentRows({
   };
   // A one-line input would run pasted lines together.
   const paste = (id: string, event: ClipboardEvent<HTMLInputElement>) => {
+    if (saving) return;
     const pasted = event.clipboardData.getData("text/plain");
     // A single line copied with its line break stays in its row.
     if (!addsArgumentLines("", pasted.replace(/^[\r\n]+|[\r\n]+$/g, ""))) return;
@@ -56,6 +59,7 @@ export function ArgumentRows({
     description: gt`One per row, in order. Each is passed exactly as written, so leave out quotes.`,
     addButton: (
       <Button
+        disabled={saving}
         type="button"
         size="sm"
         variant="outline"
@@ -83,6 +87,7 @@ export function ArgumentRows({
             const input = {
               size: "sm",
               font: "mono",
+              readOnly: saving,
               value: row.value,
               autoFocus: row.id === addedId,
               autoComplete: "off",
@@ -100,6 +105,7 @@ export function ArgumentRows({
                 <SharedTooltipTrigger
                   render={
                     <Button
+                      disabled={saving}
                       type="button"
                       size="icon-sm"
                       variant="ghost-destructive"
