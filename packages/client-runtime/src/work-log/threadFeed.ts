@@ -1932,7 +1932,12 @@ function deriveThreadFeedRunFolds(
       );
     if (!hidesNonCompactionWork(group.entries)) continue;
     const latestRunMatches = latestRun?.runId === runId;
-    const lastEntryEnd = feedEntryEnd(lastEntry);
+    // Background agents launched after the final reply add no time to the turn.
+    const lateAgents: ThreadFeedEntry[] = group.entries
+      .slice(effectiveTerminalEntryIndex + 1)
+      .filter(isAgentGroup);
+    const countsTowardDuration = (entry: ThreadFeedEntry) => !lateAgents.includes(entry);
+    const lastEntryEnd = feedEntryEnd(group.entries.findLast(countsTowardDuration) ?? lastEntry);
     const runEnd =
       maxIsoTimestamp(
         terminalEntry?.type === "message" ? terminalEntry.message.updatedAt : null,
@@ -1960,6 +1965,7 @@ function deriveThreadFeedRunFolds(
                 ? runEnd
                 : (group.entries
                     .slice(span.startIndex, nextStartIndex)
+                    .filter(countsTowardDuration)
                     .map(feedEntryEnd)
                     .reduce<string | null>(maxIsoTimestamp, null) ?? span.start),
             );
@@ -1986,7 +1992,10 @@ function deriveThreadFeedRunFolds(
         const entries = group.entries.slice(startIndex, group.steerSegments[index + 1]?.startIndex);
         const segmentMs = computeElapsedMs(
           steer.createdAt,
-          entries.map(feedEntryEnd).reduce<string | null>(maxIsoTimestamp, null) ?? steer.createdAt,
+          entries
+            .filter(countsTowardDuration)
+            .map(feedEntryEnd)
+            .reduce<string | null>(maxIsoTimestamp, null) ?? steer.createdAt,
         );
         return {
           runId: steerFoldRunId(runId, steer.id),

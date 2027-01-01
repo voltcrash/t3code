@@ -1772,6 +1772,23 @@ describe("buildThreadFeed", () => {
           : [],
       );
 
+    const historical = deriveThreadFeedPresentation(
+      buildThreadFeed([
+        projected(userMessage(), 0),
+        projected(command(), 1),
+        projected(assistantMessage("2026-06-20T00:00:05.000Z"), 2),
+        projected(subagent("late", "2026-06-20T00:00:45.000Z", 3, "running"), 3),
+      ]),
+      {
+        ...latestRun,
+        runId: RunId.make("later-run"),
+        startedAt: "2026-06-20T00:00:50.000Z",
+        completedAt: "2026-06-20T00:00:55.000Z",
+      },
+      new Set(),
+    );
+    expect(historical.find((row) => row.type === "run-fold")?.label).toBe("Worked for 4s");
+
     const live = present([subagent("item-live", "2026-06-20T00:00:03.000Z", 2, "running")]);
     expect(live.map((entry) => entry.type)).toEqual([
       "message",
