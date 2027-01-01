@@ -15,7 +15,7 @@ import { msg } from "gt-i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
 import { Platform } from "nitro-ui-core";
-import { View } from "nitro-ui-renderer";
+import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useLocale, useMessages } from "../../i18n/messages.ts";
 import { usePullRefresh } from "../../lib/usePullRefresh.ts";
@@ -343,6 +343,16 @@ export function PullRequestDiffScreen() {
           },
         }}
       />
+      {viewed.error ? (
+        <Text
+          color={theme.danger}
+          fontSize={13}
+          numberOfLines={0}
+          layout={{ paddingHorizontal: 16, paddingVertical: 8 }}
+        >
+          {viewed.error}
+        </Text>
+      ) : null}
       {empty ? (
         <ListMessage {...empty} />
       ) : (
