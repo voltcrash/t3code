@@ -190,7 +190,7 @@ export function QueuedRunsControl({
       serverIndex: null,
       text: message.text,
       editable: true,
-      attachments: [] as ReadonlyArray<ContractChatAttachment>,
+      attachments: message.attachments ?? [],
       thumbnails: (message.attachments ?? []).filter(isImageAttachment),
       pending: true,
     })),
@@ -302,7 +302,10 @@ export function QueuedRunsControl({
       <ol className="flex flex-col items-end gap-3" id={queueListId}>
         {visibleItems.map((item, position) => {
           const previewText = isAttachmentOnlyBootstrapPrompt(item.text)
-            ? ""
+            ? item.attachments
+                .filter((attachment) => !isImageAttachment(attachment))
+                .map((attachment) => attachment.name)
+                .join(", ")
             : trimMessageText(
                 composerFileLinksToPlainText(
                   replaceComposerContextReferences(item.text, (reference) => reference.label),
