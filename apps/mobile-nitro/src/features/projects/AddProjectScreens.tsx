@@ -49,7 +49,7 @@ import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
-import { type Ref, useRef, useState } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
 import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
 
@@ -302,10 +302,12 @@ export function AddProjectRepositoryScreen() {
   const [input, setInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pendingLookup = useRef<AbortController | null>(null);
+  useEffect(() => () => pendingLookup.current?.abort(), []);
   const trimmed = input.trim();
 
   const lookup = async () => {
-    if (environment === null || trimmed.length === 0 || submitting) return;
+    if (environment === null || trimmed.length === 0 || pendingLookup.current) return;
     dismissKeyboard();
     const incomplete = githubIncompleteOwnerRepositoryMessage(source, input, mNow);
     if (incomplete) {
@@ -329,6 +331,8 @@ export function AddProjectRepositoryScreen() {
       });
       return;
     }
+    const request = new AbortController();
+    pendingLookup.current = request;
     setSubmitting(true);
     const result = await executeAtomQuery(
       appAtomRegistry,
@@ -336,9 +340,12 @@ export function AddProjectRepositoryScreen() {
         environmentId: environment.environmentId,
         input: { provider, repository: trimmed },
       }),
-      { reportFailure: false },
+      { reportFailure: false, signal: request.signal },
     );
+    if (request.signal.aborted) return;
+    pendingLookup.current = null;
     setSubmitting(false);
+    if (!navigation.isFocused()) return;
     if (result._tag === "Failure") {
       setError(failureMessage(result));
       return;
@@ -369,7 +376,13 @@ export function AddProjectRepositoryScreen() {
                 : addProjectRemoteSourcePathHint(source, m)
             }
             defaultValue=""
-            onChange={setInput}
+            onChange={(next) => {
+              if (next === input) return;
+              pendingLookup.current?.abort();
+              pendingLookup.current = null;
+              setSubmitting(false);
+              setInput(next);
+            }}
           />
           <Button
             label={
