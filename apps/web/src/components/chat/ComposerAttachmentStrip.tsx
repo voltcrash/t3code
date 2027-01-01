@@ -46,6 +46,7 @@ import { cn } from "~/lib/utils";
 import { getRestingComposerImagePreviewCounts } from "../composerFooterLayout";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { AttachmentFilePreview } from "../files/AttachmentFilePreview";
+import { isCodeSearchEscape } from "../files/fileEditorDismissal";
 import { passFindToCode } from "../files/FilePreviewDialog";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { AttachmentImage } from "../media/AttachmentImage";
@@ -635,8 +636,12 @@ export function ComposerFilePreviewDialog({
   return (
     <Dialog
       open
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      onOpenChange={(open, eventDetails) => {
+        if (open) return;
+        if (eventDetails.reason === "escape-key" && isCodeSearchEscape(eventDetails.event)) {
+          return eventDetails.cancel();
+        }
+        onClose();
       }}
     >
       <DialogPopup

@@ -9,6 +9,7 @@ import type { PullRequestContextDisplayState } from "~/lib/composerContextRecord
 import { middleTruncateAttachmentName } from "./composerInlineChip";
 import { PullRequestContextDetails } from "./PullRequestContextDetails";
 import { ContextChip, ContextChipLabel, type ContextChipKind } from "./ContextChip";
+import { isCodeSearchEscape } from "./files/fileEditorDismissal";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "./ui/popover";
 import { PullRequestLinkPreview } from "./pullRequest/PullRequestLinkPreview";
 import { usePullRequestPreviewTarget } from "~/lib/openPullRequestLink";
@@ -60,7 +61,17 @@ export function ContextChipPopover(props: {
 }) {
   const gt = useGT();
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open, eventDetails) => {
+        if (
+          !open &&
+          eventDetails.reason === "escape-key" &&
+          isCodeSearchEscape(eventDetails.event)
+        ) {
+          eventDetails.cancel();
+        }
+      }}
+    >
       <PopoverTrigger
         render={
           <ContextChip
