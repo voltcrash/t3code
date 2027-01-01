@@ -1038,7 +1038,12 @@ export function AddProjectNewScreen() {
       ) : (
         <>
           <View key="name" layout={{ gap: 8 }}>
-            <Field placeholder={m(msg("Project name"))} defaultValue="" onChange={setName} />
+            <Field
+              disabled={submitting}
+              placeholder={m(msg("Project name"))}
+              defaultValue=""
+              onChange={setName}
+            />
             {pathPreview === null ? null : (
               <Text
                 fontSize={13}
@@ -1082,9 +1087,11 @@ export function AddProjectNewScreen() {
                     accessibilityTitle={m(
                       msg`Create private repository on ${{ provider: sourceControlProviderName(publishTarget.definition.kind) }}`,
                     )}
+                    disabled={submitting}
                     onChange={setPublishes}
                   />
                 }
+                disabled={submitting}
                 onPress={() => setPublishes((current) => !current)}
               />
               {publishes && publishTargets.length > 1

@@ -3696,7 +3696,7 @@ function OpenCommandPaletteDialog(props: {
                   })
                 : undefined,
         placeholder: inputPlaceholder,
-        readOnly: isCloneStarting,
+        readOnly: isCloneStarting || (newProjectFlow !== null && isCreatingNewProject),
         "aria-describedby": inputAccessory ? submitButtonId : undefined,
         ...(isBrowsing ? { dir: "ltr" } : {}),
         ...(isSubmenu

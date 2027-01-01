@@ -1419,6 +1419,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
           <TextInput
             className="h-12 min-h-12 rounded-[24px] px-4 py-0 text-base leading-snug"
             value={name}
+            editable={!isSubmitting}
             onChangeText={setName}
             autoCorrect={false}
             autoFocus
@@ -1459,9 +1460,11 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
                   <ThemedSwitch
                     accessibilityLabel={gt`Create private repository on ${{ provider: sourceControlProviderName(publishTarget.definition.kind) }}`}
                     value={publishes}
+                    disabled={isSubmitting}
                     onValueChange={setPublishes}
                   />
                 }
+                disabled={isSubmitting}
                 onPress={() => setPublishes((current) => !current)}
               />
               {publishes && publishTargets.length > 1
