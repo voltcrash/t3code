@@ -411,6 +411,7 @@ export const PreviewAutomationTypeInput = Schema.Struct({
 export type PreviewAutomationTypeInput = typeof PreviewAutomationTypeInput.Type;
 
 export const PreviewAutomationPressInput = Schema.Struct({
+  timeoutMs: OptionalTimeoutMs,
   ...PreviewAutomationTabTargetFields,
   key: Schema.Union([
     Schema.Literal(" "),
@@ -421,6 +422,7 @@ export const PreviewAutomationPressInput = Schema.Struct({
 export type PreviewAutomationPressInput = typeof PreviewAutomationPressInput.Type;
 
 export const PreviewAutomationScrollInput = Schema.Struct({
+  timeoutMs: OptionalTimeoutMs,
   ...PreviewAutomationTabTargetFields,
   deltaX: Schema.optional(Schema.Finite),
   deltaY: Schema.optional(Schema.Finite),

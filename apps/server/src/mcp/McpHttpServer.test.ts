@@ -232,11 +232,11 @@ const serveSnapshots = (clientId: string, result: unknown) =>
   Effect.gen(function* () {
     const broker = yield* PreviewAutomationBroker.PreviewAutomationBroker;
     const connected = yield* Deferred.make<void>();
-    const inputs: Array<unknown> = [];
+    const inputs: Array<{ input: unknown; timeoutMs: number }> = [];
     const events = yield* broker.connect({ clientId, environmentId });
     yield* Stream.runForEach(events, (event) => {
       if (event.type === "connected") return Deferred.succeed(connected, undefined);
-      inputs.push(event.request.input);
+      inputs.push(event.request);
       return broker.respond({
         clientId,
         connectionId: event.connectionId,
@@ -589,10 +589,21 @@ it.effect("checks each preview_act action against that action's own input", () =
         key: "Enter",
       });
       expect(click.isError).toBe(false);
-      expect(inputs[0]).toEqual({ locator: "text=Send" });
+      expect(inputs[0]?.input).toEqual({ locator: "text=Send" });
 
       yield* callTool("preview_act", { action: "type", selector: "#name", text: "Ada" });
-      expect(inputs.at(-2)).toEqual({ selector: "#name", text: "Ada" });
+      expect(inputs.at(-2)?.input).toEqual({ selector: "#name", text: "Ada" });
+      expect(inputs.at(-2)?.timeoutMs).toBe(15_000);
+
+      yield* callTool("preview_act", { action: "press", key: "Enter", timeoutMs: 1200 });
+      const press = inputs.at(-2);
+      yield* callTool("preview_act", {
+        action: "scroll",
+        locator: "#results",
+        deltaY: 300,
+        timeoutMs: 2500,
+      });
+      expect([press?.timeoutMs, inputs.at(-2)?.timeoutMs]).toEqual([1200, 2500]);
     }),
   ).pipe(Effect.provide(layerTest)),
 );
