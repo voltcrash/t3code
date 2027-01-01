@@ -7944,6 +7944,16 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       expectedCode: "api_error",
     },
     {
+      name: "an API error without a terminal reason",
+      isError: true,
+      result: "API Error: 503 Service unavailable",
+      apiErrorStatus: 503,
+      terminalReason: undefined,
+      expected: "Claude Code: API Error: 503 Service unavailable",
+      expectedClass: "provider_error" as const,
+      expectedCode: "api_error_503",
+    },
+    {
       name: "success-shaped result with 529 apiErrorStatus",
       isError: false,
       result: "Provider failure details.",
