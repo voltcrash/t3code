@@ -755,7 +755,7 @@ export function AddProjectDestinationScreen() {
     dismissKeyboard();
     setError(null);
     const finishHandoff = async (projectId: ProjectId) => {
-      if (!handoff) return;
+      if (!handoff || !navigation.isFocused()) return;
       const result = await runAtomCommand(
         appAtomRegistry,
         threadHandoffEnvironment.start,
