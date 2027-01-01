@@ -387,9 +387,44 @@ describe("KeybindingsSettings.logic", () => {
     expect(
       keybindingConflictLabels(rows, {
         rowId: chatNew?.id ?? "",
+        command: "chat.new",
         key: "mod+n",
         when: "",
       }),
     ).toEqual(["Chat: New Local"]);
   });
+});
+
+it("warns when a custom shortcut takes the active alternate send chord", () => {
+  const rows = (send: "enter" | "mod-enter" | "mod-enter-multiline") =>
+    buildKeybindingRows(
+      compileResolvedKeybindingsConfig([
+        {
+          command: "composer.sendAlternate",
+          key: "mod+enter",
+          when: "composerFocus && turnRunning",
+        },
+        { command: "chat.new", key: "mod+shift+enter" },
+      ]),
+      "Linux",
+      send,
+    );
+  const conflicts = (send: Parameters<typeof rows>[0]) =>
+    rows(send).find((row) => row.command === "composer.sendAlternate")?.conflicts;
+  expect(
+    keybindingConflictLabels(
+      rows("mod-enter"),
+      {
+        rowId: "new",
+        command: "chat.newLocal",
+        key: "mod+enter",
+        when: "",
+      },
+      "Linux",
+    ),
+  ).toEqual([]);
+  expect(rows("mod-enter").find((row) => row.command === "chat.new")?.conflicts).toHaveLength(1);
+  expect(conflicts("enter")).toEqual([]);
+  expect(conflicts("mod-enter")).toEqual(["Chat: New"]);
+  expect(conflicts("mod-enter-multiline")).toEqual(["Chat: New"]);
 });

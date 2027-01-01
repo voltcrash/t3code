@@ -69,6 +69,7 @@ export interface KeybindingRow {
   /** Null for a command that has no shortcut at all. */
   readonly binding: ResolvedKeybindingRule | null;
   readonly conflicts: ReadonlyArray<string>;
+  readonly modifierModes: readonly boolean[];
   readonly previewLabels: ReadonlyArray<string>;
 }
 
@@ -239,7 +240,12 @@ function conflictsWithWhen(leftWhen: string, rightWhen: string): boolean {
 
 export function keybindingConflictLabels(
   rows: ReadonlyArray<KeybindingRow>,
-  input: { readonly rowId: string; readonly key: string; readonly when: string },
+  input: {
+    readonly rowId: string;
+    readonly command: KeybindingCommand | "";
+    readonly key: string;
+    readonly when: string;
+  },
   platform = navigator.platform,
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<string> {
@@ -247,14 +253,19 @@ export function keybindingConflictLabels(
   const shortcut = parseKeybindingShortcut(input.key);
   if (!shortcut) return [];
   // Compare resolved chords so mod+k and ctrl+k collide where mod is Ctrl.
-  const conflictKey = shortcutConflictKey(shortcut, platform);
+  const keyFor = (binding: ResolvedKeybindingRule, composerRequiresModifier: boolean) =>
+    shortcutConflictKey(shortcutForContext(binding, { composerRequiresModifier }), platform);
+  const command = input.command;
+  const plain = shortcutConflictKey(shortcut, platform);
+  const modified = command ? keyFor({ command, shortcut }, true) : plain;
   const conflicts: Array<string> = [];
   for (const candidate of rows) {
+    const binding = candidate.binding;
     if (
       candidate.id !== input.rowId &&
-      candidate.binding &&
-      shortcutConflictKey(candidate.binding.shortcut, platform) === conflictKey &&
-      conflictsWithWhen(candidate.when, input.when)
+      binding &&
+      conflictsWithWhen(candidate.when, input.when) &&
+      candidate.modifierModes.some((mode) => keyFor(binding, mode) === (mode ? modified : plain))
     ) {
       conflicts.push(commandLabel(candidate.command, resolve));
     }
@@ -368,6 +379,7 @@ export function buildKeybindingRows(
       defaultWhen: whenAstToExpression(defaultBinding?.whenAst),
       binding,
       conflicts: [],
+      modifierModes,
       previewLabels: [...previewLabels[index]!],
     });
   }
@@ -387,6 +399,7 @@ export function buildKeybindingRows(
       defaultWhen: "",
       binding: null,
       conflicts: [],
+      modifierModes,
       previewLabels: [],
     });
   }
@@ -397,6 +410,7 @@ export function buildKeybindingRows(
       rows,
       {
         rowId: row.id,
+        command: row.command,
         key: row.key,
         when: row.when,
       },

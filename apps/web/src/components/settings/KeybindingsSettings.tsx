@@ -799,6 +799,7 @@ function useKeybindingRowEditor({
     allRows,
     {
       rowId: row.id,
+      command: row.command,
       key: keyDraft,
       when: whenDraftExpression,
     },
@@ -1196,6 +1197,7 @@ function useNewKeybindingDraft({
     allRows,
     {
       rowId: "new",
+      command: commandDraft,
       key: keyDraft,
       when: whenDraftExpression,
     },
