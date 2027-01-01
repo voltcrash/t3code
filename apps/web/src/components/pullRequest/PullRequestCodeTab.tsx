@@ -877,11 +877,16 @@ function PullRequestCodeTab({
   const testFileCount = loadedFiles.filter((file) =>
     isTestChangedFile(resolveFileDiffPath(file)),
   ).length;
-  // A requested file stays visible so a jump to a hidden test still lands.
+  // A requested file or one with an unsent comment stays visible past the test-file filter.
   const files = hideTestFiles
     ? loadedFiles.filter((file) => {
         const path = resolveFileDiffPath(file);
-        return path === revealRequest?.path || path === linkPath || !isTestChangedFile(path);
+        return (
+          path === revealRequest?.path ||
+          path === linkPath ||
+          (draft !== null && buildFileDiffIdentityKey(file) === draft.identityKey) ||
+          !isTestChangedFile(path)
+        );
       })
     : loadedFiles;
   const hiddenTestFileCount = loadedFiles.length - files.length;
