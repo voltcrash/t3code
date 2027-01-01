@@ -17,7 +17,7 @@ import {
   deriveThreadStructureRuntime,
   threadRuntimeHasInterruptibleRun,
 } from "@t3tools/client-runtime/state/thread-execution";
-import { runStopRequested } from "@t3tools/client-runtime/state/thread-workflows";
+import { threadCanSteer } from "@t3tools/client-runtime/state/thread-workflows";
 import {
   type EnvironmentId,
   type RunId,
@@ -116,6 +116,7 @@ export function useThreadRunControls(ref: ThreadRef): ThreadRunControls {
   const workflow = useAtomValue(environmentThreadDetails.queueWorkflowAtom(ref));
   const queuedCount = useAtomValue(environmentThreadDetails.queuedCountAtom(ref));
   const canPromoteToSteer = workflow?.canPromoteToSteer === true;
+  const promoteSkipsCompaction = workflow?.promoteSkipsCompaction === true;
   const queueHeld = workflow?.isHeld === true;
   // Read as one held value, so a tool call's start and finish does not render the screen.
   const select = useMemo(
@@ -124,12 +125,13 @@ export function useThreadRunControls(ref: ThreadRef): ThreadRunControls {
       const runtime = deriveThreadStructureRuntime(projection);
       const busy = threadRuntimeIsActive(runtime);
       const activeRunId = busy ? (runtime?.activeRunId ?? null) : null;
+      const promotion = { canPromoteToSteer, promoteSkipsCompaction };
       return {
         busy,
         interruptibleRunId: threadRuntimeHasInterruptibleRun(runtime)
           ? (runtime?.activeRunId ?? null)
           : null,
-        canSteer: canSteerRun(projection, { canPromoteToSteer }, activeRunId),
+        canSteer: canSteerRun(projection, promotion, activeRunId),
         canResume: canResumeThread(
           projection,
           deriveResumableRunId(projection, runtime),
@@ -137,18 +139,30 @@ export function useThreadRunControls(ref: ThreadRef): ThreadRunControls {
         ),
       };
     },
-    [canPromoteToSteer, queueHeld],
+    [canPromoteToSteer, promoteSkipsCompaction, queueHeld],
   );
   const controls = useAtomValue(environmentThreadDetails.structureValueAtom(ref, select));
   return { ...(controls ?? IDLE), queuedCount };
 }
 
 function canSteerRun(
-  projection: Parameters<typeof runStopRequested>[0],
-  workflow: { readonly canPromoteToSteer: boolean } | null | undefined,
+  projection: ThreadStructure,
+  workflow:
+    | { readonly canPromoteToSteer: boolean; readonly promoteSkipsCompaction: boolean }
+    | null
+    | undefined,
   activeRunId: RunId | null,
 ) {
-  return workflow?.canPromoteToSteer === true && !runStopRequested(projection, activeRunId);
+  if (!workflow?.canPromoteToSteer) return false;
+  // Promoting an existing queued message can skip /compact. A new follow-up must wait.
+  return threadCanSteer(projection, {
+    activeRunId,
+    compactCommandIsActive: workflow.promoteSkipsCompaction,
+    compactionRunning: projection.turnItems.some(
+      (item) =>
+        item.runId === activeRunId && item.type === "compaction" && item.status === "running",
+    ),
+  });
 }
 
 /** `useThreadRunControls().canSteer` outside React, for sends that bypass the composer. */
