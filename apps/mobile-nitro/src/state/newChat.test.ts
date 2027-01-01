@@ -328,3 +328,18 @@ it("starts a new chat on the model and options the last one was sent with", asyn
   expect(enqueueNewChat.mock.calls[0]?.[0].modelSelection).toEqual(lastUsed);
   expect(enqueueNewChat.mock.calls[1]?.[0].modelSelection).toEqual(lastUsed);
 });
+
+it("keeps the worktree base and repositories when picking the current project again", async () => {
+  updateNewChat({ baseBranch: "release", repositories: ["web"], pullRequestReference: undefined });
+  selectNewChatProject(EnvironmentId.make("env"), ProjectId.make("project"));
+  await send();
+  expect(enqueueNewChat.mock.calls[0]?.[0]).toMatchObject({
+    branch: "release",
+    repositories: ["web"],
+  });
+  selectNewChatProject(EnvironmentId.make("env"), ProjectId.make("other"));
+  expect(appAtomRegistry.get(newChatDraftAtom)).toMatchObject({
+    baseBranch: null,
+    repositories: null,
+  });
+});

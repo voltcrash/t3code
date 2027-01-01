@@ -108,7 +108,9 @@ const freshDraft = (previous?: NewChatDraft): NewChatDraft => ({
 
 /** Points the draft at another project; its branch and repository picks belonged to the old one. */
 export function selectNewChatProject(environmentId: EnvironmentId, projectId: ProjectId): void {
-  if (appAtomRegistry.get(newChatDraftAtom) === null) beginNewChat();
+  const current = appAtomRegistry.get(newChatDraftAtom);
+  if (current?.environmentId === environmentId && current.projectId === projectId) return;
+  if (current === null) beginNewChat();
   updateNewChat({ environmentId, projectId, baseBranch: null, repositories: null });
 }
 
