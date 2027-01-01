@@ -670,6 +670,7 @@ function LocalFolderScreen(props: {
             inputRef={inputRef}
             placeholder="~/projects/my-app"
             defaultValue={seed}
+            disabled={submitting}
             onChange={onTextChanged}
           />
           <Button
@@ -695,7 +696,13 @@ function LocalFolderScreen(props: {
         </View>
       )}
       {environment === null ? null : (
-        <FolderBrowser key="browser" environment={environment} path={path} onNavigate={browseTo} />
+        <FolderBrowser
+          key="browser"
+          disabled={submitting}
+          environment={environment}
+          path={path}
+          onNavigate={browseTo}
+        />
       )}
     </SettingsPage>
   );

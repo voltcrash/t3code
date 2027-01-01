@@ -821,6 +821,7 @@ export function buildBrowseGroups(
     browseEntries: ReadonlyArray<FilesystemBrowseEntry>;
     browseQuery: string;
     canBrowseUp: boolean;
+    disabled?: boolean;
     upIcon: ReactNode;
     directoryIcon: ReactNode;
     browseUp: () => void | Promise<void>;
@@ -837,6 +838,7 @@ export function buildBrowseGroups(
       searchTerms: [input.browseQuery, ".."],
       title: "..",
       icon: input.upIcon,
+      disabled: input.disabled ?? false,
       keepOpen: true,
       run: async () => {
         await input.browseUp();
@@ -851,6 +853,7 @@ export function buildBrowseGroups(
       searchTerms: [input.browseQuery, entry.fullPath, entry.name],
       title: entry.name,
       icon: input.directoryIcon,
+      disabled: input.disabled ?? false,
       keepOpen: true,
       run: async () => {
         await input.browseTo(entry.name);

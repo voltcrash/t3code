@@ -2525,6 +2525,8 @@ function OpenCommandPaletteDialog(props: {
       }
       const close = closeProjectView ?? captureProjectViewClose();
       const isCurrent = captureProjectViewCurrent();
+      browseNavigation.invalidate();
+      setPendingBrowseItemValue(null);
       workspaceFolderSubmitting.current = true;
       setWorkspaceFolderPending(true);
       setWorkspaceFolderError(null);
@@ -2873,6 +2875,7 @@ function OpenCommandPaletteDialog(props: {
     }
   }
 
+  const movingWorkspace = workspaceFolder !== null && workspaceFolderPending;
   const browseTo = async (name: string): Promise<void> => {
     if (isCloneStarting) return;
     const nextQuery = pinnedCloneDirectoryName
@@ -2925,6 +2928,7 @@ function OpenCommandPaletteDialog(props: {
       browseEntries: visibleBrowseEntries,
       browseQuery: query,
       canBrowseUp,
+      disabled: movingWorkspace,
       upIcon: <CornerLeftUpIcon className={ITEM_ICON_CLASS} />,
       directoryIcon: <FolderIcon className={ITEM_ICON_CLASS} />,
       browseUp,
@@ -3356,7 +3360,7 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
 
-    if (event.key === "Tab" && isBrowsing && !relativePathNeedsActiveProject) {
+    if (event.key === "Tab" && !movingWorkspace && isBrowsing && !relativePathNeedsActiveProject) {
       if (event.nativeEvent.isComposing || event.keyCode === 229) return;
       const claimTab = () => {
         (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
@@ -3696,7 +3700,7 @@ function OpenCommandPaletteDialog(props: {
                   })
                 : undefined,
         placeholder: inputPlaceholder,
-        readOnly: isCloneStarting,
+        readOnly: isCloneStarting || movingWorkspace,
         "aria-describedby": inputAccessory ? submitButtonId : undefined,
         ...(isBrowsing ? { dir: "ltr" } : {}),
         ...(isSubmenu

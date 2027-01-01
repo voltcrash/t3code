@@ -1629,7 +1629,12 @@ export function AddProjectLocalFolderScreen(props: {
           {workspace ? (
             <Text className="text-sm text-foreground-secondary">{environment.label}</Text>
           ) : null}
-          <ProjectPathInput value={pathInput} onChangeText={setPathInput} onSubmit={submitPath} />
+          <ProjectPathInput
+            disabled={isSubmitting}
+            value={pathInput}
+            onChangeText={setPathInput}
+            onSubmit={submitPath}
+          />
           <PrimaryActionButton
             label={workspace ? gt`Use folder` : gt`Add project`}
             disabled={
@@ -1643,6 +1648,7 @@ export function AddProjectLocalFolderScreen(props: {
             loading={isSubmitting}
           />
           <FolderBrowser
+            disabled={isSubmitting}
             environment={environment}
             navigateToBrowsePath={navigateToBrowsePath}
             pathInput={pathInput}
