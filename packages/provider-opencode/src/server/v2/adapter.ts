@@ -748,6 +748,7 @@ const isUsageLimit = (error: {
   readonly message: string;
   readonly response?: { readonly body?: string | undefined } | undefined;
 }) =>
+  error.type === "provider.free-limit" ||
   (error.type === "provider.quota" && error.status !== 402) ||
   (error.type === "provider.rate-limit" && !isServerFault(error.response?.body)) ||
   claudeUsageLimit(error.message) !== undefined;

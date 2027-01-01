@@ -1039,6 +1039,16 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
   // OpenCode types an empty balance as provider.quota (HTTP 402); usage windows arrive as 429.
   it.effect.each([
     [
+      "usage_limit",
+      {
+        type: "provider.free-limit",
+        message:
+          "Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.",
+        status: 429,
+      },
+      undefined,
+    ],
+    [
       "provider_error",
       { type: "provider.quota", message: "Insufficient account funds", status: 402 },
       undefined,
