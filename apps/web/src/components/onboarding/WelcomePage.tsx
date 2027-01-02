@@ -370,12 +370,15 @@ export function WelcomePage({
                     <T context="verb, leaves without importing">Back</T>
                   </InlineButton>
                 )}
-                {agentReady ? null : (
+                {agentReady || selected.length > 0 ? null : (
                   <InlineButton tone="muted" disabled={isImporting} onClick={start}>
                     <T>Start without an agent</T>
                   </InlineButton>
                 )}
-                <Button disabled={!agentReady || isImporting} onClick={start}>
+                <Button
+                  disabled={(!agentReady && selected.length === 0) || isImporting}
+                  onClick={start}
+                >
                   {isImporting
                     ? selected.length > 0
                       ? gt`Importing…`
