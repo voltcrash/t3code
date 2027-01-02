@@ -1757,7 +1757,7 @@ describe("CursorAdapter", () => {
           { type: "thinking-completed", thinkingDurationMs: 1 },
           { type: "text-delta", text: "Looking." },
           { type: "step-completed", stepId: 1, stepDurationMs: 1 },
-          { type: "text-delta", text: "Reading it." },
+          { type: "text-delta", text: "Checking if the name is fixture." },
           toolDelta(
             "tool-call-started",
             "nested-read",
@@ -1773,9 +1773,9 @@ describe("CursorAdapter", () => {
         ],
         [
           { assistantMessage: { text: "Looking." } },
-          { assistantMessage: { text: "Reading it." } },
+          { assistantMessage: { text: "Checking if the name is fixture." } },
           savedReadStep("nested-read", "package.json"),
-          { assistantMessage: { text: "The name is fixture." } },
+          { assistantMessage: { text: "fixture." } },
         ],
       );
       const taskCompletedAt = events.findIndex(
@@ -1804,9 +1804,9 @@ describe("CursorAdapter", () => {
         [
           { type: "reasoning", text: "Reading package.json." },
           { type: "assistant_message", text: "Looking." },
-          { type: "assistant_message", text: "Reading it." },
+          { type: "assistant_message", text: "Checking if the name is fixture." },
           { type: "dynamic_tool", toolName: "Read" },
-          { type: "assistant_message", text: "The name is fixture." },
+          { type: "assistant_message", text: "fixture." },
         ],
       );
     }).pipe(Effect.scoped, Effect.provide(CURSOR_TEST_LAYER)),

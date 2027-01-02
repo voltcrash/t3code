@@ -2557,8 +2557,16 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
               };
               yield* emitToolArtifacts({ active, completed: true });
             }
+            // Each streamed occurrence accounts for only one saved step, in conversation order.
+            let offset = 0;
             const savedResult = resultParts
-              .filter((part) => !subagent.streamedAssistantText.includes(part.trim()))
+              .filter((part) => {
+                const text = part.trim();
+                const start = subagent.streamedAssistantText.indexOf(text, offset);
+                if (start === -1) return true;
+                offset = start + text.length;
+                return false;
+              })
               .join("\n");
             const unstreamedResult =
               savedResult.length > 0
