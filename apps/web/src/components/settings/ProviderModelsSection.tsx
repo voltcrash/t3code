@@ -114,6 +114,11 @@ export function ProviderModelsSection({
   const folded = foldProviderModels(shown, keptSlugs);
   const canFold = folded.length < shown.length;
   const visibleRows = showAll ? shown : folded;
+  // The inline editor owns the draft. Filtering its row out must not unmount it.
+  const editingRow =
+    editingSlug === null ? undefined : rows.find((row) => row.model.slug === editingSlug);
+  const mountedRows =
+    editingRow && !visibleRows.includes(editingRow) ? [...visibleRows, editingRow] : visibleRows;
   const positions = new Map(rows.map((row, index) => [row, index]));
 
   // An added model lands in a later commit, so each commit looks for the pending row.
@@ -446,7 +451,7 @@ export function ProviderModelsSection({
         ) : null}
 
         <div ref={listRef} className="-mx-2">
-          {visibleRows.map((row, index) => {
+          {mountedRows.map((row, index) => {
             const { model, group } = row;
             const position = positions.get(row) ?? -1;
             const label =
@@ -456,7 +461,7 @@ export function ProviderModelsSection({
                 ? customModels.find((entry) => entry.slug === model.slug)
                 : undefined;
             return (
-              <div key={`${instanceId}:${model.slug}`}>
+              <div key={`${instanceId}:${model.slug}`} hidden={index >= visibleRows.length}>
                 {label === null ? null : (
                   <div
                     className={cn(

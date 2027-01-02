@@ -109,3 +109,26 @@ it("only cancels a custom model draft on a fresh, unmodified Escape", async () =
   await userEvent.keyboard("{Escape}");
   await expect.element(displayName).not.toBeInTheDocument();
 });
+
+it("keeps an unsaved custom model edit when filtering the row out and back", async () => {
+  const model = { slug: "my-model", name: "mine", capabilities: null };
+  const builtIn = Array.from({ length: 9 }, (_, index) => ({
+    slug: `base-${index}`,
+    name: `Base ${index}`,
+    capabilities: null,
+    isCustom: false,
+  }));
+  await using screen = await render(
+    section({ models: [...builtIn, { ...model, isCustom: true }], customModels: [model] }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "More actions for mine" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Edit name and options" }));
+  const name = screen.getByRole("textbox", { name: "Display name", exact: true });
+  await userEvent.fill(name, "Unsaved");
+  const filter = screen.getByRole("textbox", { name: "Filter models" });
+  await userEvent.fill(filter, "base");
+  await expect.element(name).not.toBeVisible();
+  await userEvent.clear(filter);
+  await expect.element(name).toHaveValue("Unsaved");
+  await expect.element(filter).toHaveFocus();
+});
